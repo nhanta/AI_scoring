@@ -103,7 +103,8 @@ bằng "(tên)", "(mã SV)", "(email)". Sheet `Nhan_xet_theo_nhom` (file của g
 
 ### Trang phản hồi (trả lời ngay dưới nhận xét)
 
-Sinh viên mở **trang phản hồi** (web app `tools/bang_tong_hop.gs`, đăng nhập email HUS). Trang tự mở nhóm của em; em đọc
+Sinh viên mở **trang phản hồi** (web app `tools/bang_tong_hop.gs`) và **đăng nhập bằng mã gửi qua email**: nhập email có
+trong danh sách lớp, nhận mã 6 số, nhập mã là vào (trang nhớ đăng nhập 30 ngày trên máy đó). Trang tự mở nhóm của em; em đọc
 nhận xét nào thì bấm **Trả lời** ngay dưới nhận xét đó, chọn ý kiến (đồng ý / đồng ý một phần / chưa đồng ý / cần trao đổi
 thêm), viết **tối đa 1000 ký tự** và bấm **Gửi**. Phản hồi ghi ngay vào bảng tổng hợp trên Google Sheet, không cần chờ
 chạy lại công cụ.
@@ -113,10 +114,14 @@ Form chấm chéo ──> Sheet phiếu ──> grade.py peer ──> bảng t�
                                         │                      ^
                                         │ danh sách lớp        │ ghi ngay khi em bấm Gửi
                                         v                      │
-                                   web app ── trang phản hồi (đăng nhập HUS) ──┘
+                                   web app ── trang phản hồi (đăng nhập bằng mã email) ──┘
 ```
 
-- **Người trả lời** lấy từ tài khoản đăng nhập, không phải tự khai. Chỉ thành viên nhóm được nhận xét mới thấy nút Trả lời;
+- **Danh tính lấy từ danh sách lớp:** thêm cột **`Email`** vào sheet `DS Sinhviên`; em đăng nhập bằng đúng email đó (mọi
+  miền, kể cả Gmail). Chưa có cột Email thì em dùng `mãSV@hus.edu.vn`. Chưa đăng nhập thì không xem và không gửi được gì.
+- Mã có hiệu lực 10 phút, sai 5 lần phải xin mã mới, mỗi email chờ 1 phút giữa hai lần gửi mã. Thư gửi từ tài khoản triển
+  khai web app (giới hạn của Google Workspace khoảng 1500 thư/ngày; công cụ dừng ở 1200).
+- **Người trả lời** lấy từ email đã đăng nhập, không phải tự khai. Chỉ thành viên nhóm được nhận xét mới thấy nút Trả lời;
   máy chủ kiểm tra lại khi gửi. Gửi lại thì lấy bản mới nhất của em.
 - Danh sách lớp (để biết em thuộc nhóm nào) và nhật ký phản hồi có email nằm trong file **"Dữ liệu nội bộ – phản hồi nhận
   xét VNU1001 (không chia sẻ)"** trong Drive của người triển khai. Không chia sẻ file này.
@@ -169,10 +174,10 @@ Làm trong tài khoản Google sẽ giữ form và bảng:
    cấp quyền. Nhật ký thực thi in ra **link điền sẵn** (`feedback_form.prefill_url`) và **file câu trả lời**
    (`feedback_form.source`). Mở quyền xem bằng link cho file câu trả lời để công cụ đọc được.
 2. **Bảng tổng hợp và trang phản hồi:** trong dự án Apps Script, dán `tools/bang_tong_hop.gs`, chạy `taoBangThu` một lần
-   (cấp quyền), rồi triển khai **hai lần** dưới dạng Ứng dụng web, cả hai Thực thi với tư cách: Tôi:
-   - Truy cập **Bất kỳ ai** → URL vào `feedback_form.sheet_webapp` (chỉ công cụ dùng, không chia sẻ).
-   - Truy cập **Bất kỳ ai trong miền HUS** → URL vào `feedback_form.reply_page` và gửi cho lớp. Trang dựa vào tài khoản HUS
-     để biết em là ai, nên tài khoản triển khai phải cùng miền với sinh viên.
+   (cấp quyền đọc/ghi Sheet và gửi email), rồi triển khai **hai lần** dưới dạng Ứng dụng web, cả hai Thực thi với tư cách:
+   Tôi, Truy cập: **Bất kỳ ai**:
+   - bản thứ nhất → URL vào `feedback_form.sheet_webapp` (chỉ công cụ dùng, không chia sẻ);
+   - bản thứ hai → URL vào `feedback_form.reply_page` và gửi cho lớp.
    Đặt `feedback_form.sheet_token` là một chuỗi ngẫu nhiên dài; lần chạy `peer` đầu tiên gán mã này cho web app, sau đó web
    app từ chối dữ liệu không có đúng mã. Sửa code thì vào Quản lý tùy chọn triển khai, sửa từng bản, chọn Phiên bản mới
    (URL giữ nguyên).

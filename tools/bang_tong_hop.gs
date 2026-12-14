@@ -4,19 +4,21 @@
  *  - doPost (grade.py gọi, kèm mã bí mật): ghi bảng tổng hợp lên Google Sheet chia sẻ cho lớp, cập nhật danh sách
  *    sinh viên (lưu trong file nội bộ, không chia sẻ), trả về các phản hồi sinh viên đã gửi.
  *  - doGet (sinh viên mở): trang xem nhận xét của nhóm; em đọc nhận xét nào thì bấm "Trả lời" ngay dưới nhận xét đó,
- *    chọn ý kiến, viết tối đa 1000 ký tự, bấm Gửi: phản hồi ghi thẳng vào bảng tổng hợp. Người trả lời lấy từ tài
- *    khoản đăng nhập (email HUS), chỉ thành viên nhóm được nhận xét mới trả lời được.
+ *    chọn ý kiến, viết tối đa 1000 ký tự, bấm Gửi: phản hồi ghi thẳng vào bảng tổng hợp.
+ *  - Đăng nhập: em nhập email có trong danh sách lớp (cột Email, hoặc mãSV@hus.edu.vn), nhận mã 6 số qua email,
+ *    nhập mã là vào; trang nhớ đăng nhập 30 ngày trên máy đó. Chỉ thành viên nhóm được nhận xét mới trả lời được.
  *
- * Triển khai (cùng một dự án, hai lần triển khai):
- *  1. Ứng dụng web, Thực thi với tư cách: Tôi, Người có quyền truy cập: Bất kỳ ai  -> URL dán vào config.local.yaml,
- *     feedback_form.sheet_webapp (chỉ grade.py dùng, không chia sẻ).
- *  2. Ứng dụng web, Thực thi với tư cách: Tôi, Người có quyền truy cập: Bất kỳ ai trong <miền HUS>  -> URL gửi cho
- *     lớp và dán vào feedback_form.reply_page.
+ * Triển khai (cùng một dự án, hai lần triển khai, đều: Thực thi với tư cách: Tôi, Người có quyền truy cập: Bất kỳ ai):
+ *  1. URL dán vào config.local.yaml, feedback_form.sheet_webapp (chỉ grade.py dùng, không chia sẻ).
+ *  2. URL gửi cho lớp và dán vào feedback_form.reply_page.
  * Mã bí mật: lần gửi đầu tiên từ grade.py đặt mã (feedback_form.sheet_token); sau đó chỉ yêu cầu có đúng mã mới được ghi.
  */
 const MAX_KY_TU = 1000;
 const Y_KIEN = ['Đồng ý, nhóm sẽ rút kinh nghiệm', 'Đồng ý một phần', 'Chưa đồng ý', 'Cần trao đổi thêm'];
 const TIEU_DE = 'Bảng tổng hợp nhận xét chấm chéo – VNU1001';
+const PHIEN_NGAY = 30;          // đăng nhập có hiệu lực 30 ngày
+const MA_PHUT = 10;             // mã đăng nhập có hiệu lực 10 phút
+const THU_MOI_NGAY = 1200;      // trần số thư gửi mã mỗi ngày (Workspace cho phép khoảng 1500)
 
 // ------------------------------------------------------------------ grade.py gửi dữ liệu
 function doPost(e) {
@@ -70,15 +72,83 @@ function ghiDanhSach_(roster) {
   ghiDe_(kho_().getSheetByName('DS'), rows, 4);
 }
 
-/** Người đang đăng nhập: tìm theo email, không có thì theo mã SV trong email dạng <mãSV>@hus.edu.vn. */
-function toi_() {
-  const email = String(Session.getActiveUser().getEmail() || '').toLowerCase();
-  if (!email) return { email: '' };
-  const local = email.split('@')[0];
+/** Tìm em trong danh sách lớp theo email (cột Email), không có thì theo mã SV trong email dạng <mãSV>@hus.edu.vn. */
+function timEm_(email) {
+  email = String(email || '').trim().toLowerCase();
+  if (!email) return null;
+  const local = email.split('@')[0], hus = /@hus\.edu\.vn$/.test(email);
   const ds = bangDuLieu_(kho_().getSheetByName('DS'));
-  const r = ds.filter(function (x) { return String(x[3]).toLowerCase() === email; })[0] ||
-            ds.filter(function (x) { return String(x[0]) === local; })[0];
-  return r ? { email: email, mssv: String(r[0]), ten: String(r[1]), nhom: String(r[2]) } : { email: email };
+  const r = ds.filter(function (x) { return String(x[3]).trim().toLowerCase() === email; })[0] ||
+            (hus ? ds.filter(function (x) { return String(x[0]) === local; })[0] : null);
+  return r ? { email: email, mssv: String(r[0]), ten: String(r[1]), nhom: String(r[2]) } : null;
+}
+
+/** Người đang dùng trang: theo phiên đăng nhập bằng mã email; không có thì theo tài khoản Google (nếu Google cho biết). */
+function toi_(phien) {
+  let email = '';
+  if (phien) {
+    const v = PropertiesService.getScriptProperties().getProperty('ss_' + phien);
+    if (v) { const p = v.split('|'); if (Number(p[1]) > Date.now()) email = p[0]; }
+  }
+  if (!email) { try { email = String(Session.getActiveUser().getEmail() || '').toLowerCase(); } catch (e) { email = ''; } }
+  if (!email) return { email: '' };
+  return timEm_(email) || { email: email };
+}
+
+/** Gửi mã đăng nhập 6 số tới email (chỉ email có trong danh sách lớp). */
+function guiMa(email) {
+  email = String(email || '').trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Email chưa đúng dạng.');
+  const em = timEm_(email);
+  if (!em) throw new Error('Email ' + email + ' không có trong danh sách lớp. Em dùng email đã đăng ký với cô, hoặc báo cô để bổ sung.');
+  const cache = CacheService.getScriptCache(), props = PropertiesService.getScriptProperties();
+  if (cache.get('cho_' + email)) throw new Error('Mã vừa được gửi, em kiểm tra hộp thư (cả mục Spam) hoặc thử lại sau 1 phút.');
+  const ngay = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyyMMdd');
+  const dem = Number(props.getProperty('thu_' + ngay) || 0);
+  if (dem >= THU_MOI_NGAY || MailApp.getRemainingDailyQuota() < 5) throw new Error('Hôm nay đã gửi quá nhiều mã, em thử lại vào ngày mai.');
+  const ma = String(Math.floor(100000 + Math.random() * 900000));
+  cache.put('ma_' + email, JSON.stringify({ ma: ma, sai: 0 }), MA_PHUT * 60);
+  cache.put('cho_' + email, '1', 60);
+  MailApp.sendEmail({ to: email, name: 'VNU1001 – Nhận xét chấm chéo',
+    subject: 'Mã đăng nhập trang nhận xét VNU1001: ' + ma,
+    body: 'Chào ' + em.ten + ',\n\nMã đăng nhập trang nhận xét và phản hồi VNU1001 của em là: ' + ma +
+      '\nMã có hiệu lực ' + MA_PHUT + ' phút. Nếu em không yêu cầu mã này, hãy bỏ qua thư.\n' });
+  props.setProperty('thu_' + ngay, String(dem + 1));
+  return { ok: true };
+}
+
+/** Kiểm tra mã; đúng thì tạo phiên đăng nhập (trả về mã phiên để trang lưu trên máy). */
+function xacNhan(email, ma) {
+  email = String(email || '').trim().toLowerCase();
+  const cache = CacheService.getScriptCache();
+  const v = cache.get('ma_' + email);
+  if (!v) throw new Error('Mã đã hết hạn hoặc chưa được gửi. Em bấm "Gửi mã" lại.');
+  const o = JSON.parse(v);
+  if (o.sai >= 5) { cache.remove('ma_' + email); throw new Error('Nhập sai quá 5 lần. Em bấm "Gửi mã" để nhận mã mới.'); }
+  if (String(ma || '').trim() !== o.ma) {
+    o.sai++; cache.put('ma_' + email, JSON.stringify(o), MA_PHUT * 60);
+    throw new Error('Mã chưa đúng (còn ' + (5 - o.sai) + ' lần thử).');
+  }
+  cache.remove('ma_' + email);
+  const phien = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  const props = PropertiesService.getScriptProperties();
+  props.setProperty('ss_' + phien, email + '|' + (Date.now() + PHIEN_NGAY * 86400000));
+  donPhien_(props);
+  return { phien: phien, info: khoiDong(phien) };
+}
+
+function dangXuat(phien) {
+  if (phien) PropertiesService.getScriptProperties().deleteProperty('ss_' + phien);
+  return true;
+}
+
+/** Xóa phiên hết hạn và bộ đếm thư cũ. */
+function donPhien_(props) {
+  const all = props.getProperties(), now = Date.now(), hom = 'thu_' + Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyyMMdd');
+  Object.keys(all).forEach(function (k) {
+    if ((k.indexOf('ss_') === 0 && Number(String(all[k]).split('|')[1]) < now) || (k.indexOf('thu_') === 0 && k !== hom))
+      props.deleteProperty(k);
+  });
 }
 
 /** Phản hồi gửi trên trang, mỗi thành viên một bản mới nhất cho mỗi nhận xét. */
@@ -145,8 +215,10 @@ function ghiBang_(HEAD, ROWS, title) {
       return o;
     });
     sh.getRange(2, 1, n, 8).setNumberFormat('@').setValues(vals);
-    sh.getRange(2, 9, n, 1).setFormulas(ROWS.map(function (r) {
-      return [r[8] ? '=HYPERLINK("' + String(r[8]).replace(/"/g, '') + '","Trả lời")' : ''];
+    // Ô có gắn link (không dùng công thức HYPERLINK: dấu ngăn đối số đổi theo vùng của bảng tính).
+    sh.getRange(2, 9, n, 1).setRichTextValues(ROWS.map(function (r) {
+      const t = SpreadsheetApp.newRichTextValue();
+      return [r[8] ? t.setText('Trả lời').setLinkUrl(String(r[8])).build() : t.setText('').build()];
     }));
     sh.getRange(2, 1, n, w).setWrap(true).setFontWeight('normal').setBackground(null)
       .setBorder(true, true, true, true, true, true, '#b7b7b7', SpreadsheetApp.BorderStyle.DOTTED);
@@ -172,14 +244,15 @@ function doGet(e) {
 }
 
 /** Thông tin người xem (để mở sẵn nhóm của em). */
-function khoiDong() {
-  const me = toi_();
+function khoiDong(phien) {
+  const me = toi_(phien);
   return { me: me.mssv ? { ten: me.ten, mssv: me.mssv, nhom: me.nhom } : null, email: me.email, max: MAX_KY_TU, yk: Y_KIEN,
            bang: bang_().getParent().getUrl() };
 }
 
 /** Các nhận xét của một nhóm, kèm phản hồi. */
-function layNhom(gid) {
+function layNhom(gid, phien) {
+  if (!toi_(phien).mssv) throw new Error('Em đăng nhập để xem nhận xét.');
   gid = String(gid || '').trim().toUpperCase();
   const sh = bang_();
   const n = sh.getLastRow();
@@ -196,9 +269,9 @@ function layNhom(gid) {
 }
 
 /** Gửi phản hồi: ghi vào file nội bộ và cập nhật ngay dòng của nhận xét trong bảng tổng hợp. */
-function guiPhanHoi(ma, y, p) {
-  const me = toi_();
-  if (!me.email) throw new Error('Em cần đăng nhập bằng tài khoản email HUS để phản hồi.');
+function guiPhanHoi(ma, y, p, phien) {
+  const me = toi_(phien);
+  if (!me.email) throw new Error('Em đăng nhập (nhận mã qua email) để phản hồi.');
   if (!me.mssv) throw new Error('Email ' + me.email + ' không có trong danh sách lớp. Em báo cô để được bổ sung.');
   p = String(p || '').trim();
   if (Y_KIEN.indexOf(y) < 0) throw new Error('Em chọn một ý kiến.');
@@ -220,13 +293,14 @@ function guiPhanHoi(ma, y, p) {
   } finally {
     lock.releaseLock();
   }
-  return layNhom(me.nhom);
+  return layNhom(me.nhom, phien);
 }
 
 /** Chạy thử trong trình soạn thảo: tạo bảng và file nội bộ nếu chưa có. */
 function taoBangThu() {
   Logger.log('BANG ' + bang_().getParent().getUrl());
   Logger.log('KHO (không chia sẻ) ' + kho_().getUrl());
+  Logger.log('Còn gửi được ' + MailApp.getRemainingDailyQuota() + ' thư hôm nay');
 }
 
 const TRANG = `<!DOCTYPE html>
@@ -254,13 +328,23 @@ textarea{width:100%;min-height:110px;padding:8px 10px;border:1px solid var(--lin
 <h1>Nhận xét và phản hồi</h1>
 <div class="sub">Bài tập nhóm giữa kỳ – VNU1001. Đọc nhận xét, bấm <b>Trả lời</b> ngay dưới nhận xét, chọn ý kiến, viết tối đa 1000 ký tự và bấm Gửi.</div>
 <div class="me" id="me">Đang tải…</div>
-<form class="s" id="f"><input type="text" id="q" placeholder="Mã nhóm, ví dụ A5.01" aria-label="Mã nhóm"><button>Xem</button></form>
+<div class="c" id="login" hidden>
+<h2 style="margin:0 0 6px;font-size:18px">Đăng nhập</h2>
+<div class="sub" style="margin-bottom:10px">Nhập email em đã đăng ký với cô (hoặc mãSV@hus.edu.vn). Trang gửi mã 6 số vào email đó.</div>
+<form class="s" id="fe"><input type="text" id="em" inputmode="email" autocomplete="email" placeholder="Email của em" aria-label="Email"><button id="be">Gửi mã</button></form>
+<form class="s" id="fm" hidden><input type="text" id="ma" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Mã 6 số trong email" aria-label="Mã đăng nhập"><button id="bm">Đăng nhập</button></form>
+<div id="lmsg"></div>
+</div>
+<form class="s" id="f" hidden><input type="text" id="q" placeholder="Mã nhóm, ví dụ A5.01" aria-label="Mã nhóm"><button>Xem</button></form>
 <div id="out"></div>
 </main>
 <script>
 {
 const NHOM0 = <?= nhom ?>, MA0 = <?= ma ?>;
-let CFG = null;
+let CFG = null, PHIEN = '';
+try { PHIEN = localStorage.getItem('vnu1001_phien') || ''; } catch (e) {}
+const luu = v => { PHIEN = v || ''; try { v ? localStorage.setItem('vnu1001_phien', v) : localStorage.removeItem('vnu1001_phien'); } catch (e) {} };
+const run = () => google.script.run;
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const norm = q => { q = String(q).trim().toUpperCase().replace(/\\s+/g, ''); const m = q.match(/^A?(\\d+)\\.(\\d+)$/); return m ? 'A' + m[1] + '.' + m[2].padStart(2, '0') : q; };
@@ -280,7 +364,7 @@ function box(it, gid) {
     if (!ta.value.trim()) { msg.className = 'err'; msg.textContent = 'Em viết nội dung phản hồi.'; return; }
     send.disabled = true; msg.className = ''; msg.textContent = 'Đang gửi…';
     google.script.run.withSuccessHandler(d => { d.sent = it.ma; render(d); }).withFailureHandler(e => {
-      send.disabled = false; msg.className = 'err'; msg.textContent = e.message; }).guiPhanHoi(it.ma, y, ta.value);
+      send.disabled = false; msg.className = 'err'; msg.textContent = e.message; }).guiPhanHoi(it.ma, y, ta.value, PHIEN);
   };
   b.append(rs, ta, row, msg);
   return b;
@@ -317,17 +401,41 @@ function render(d) {
 function show(gid) {
   gid = norm(gid); if (!gid) return;
   $('q').value = gid; $('out').textContent = 'Đang tải…';
-  google.script.run.withSuccessHandler(render).withFailureHandler(e => $('out').textContent = e.message).layNhom(gid);
+  google.script.run.withSuccessHandler(render).withFailureHandler(e => $('out').textContent = e.message).layNhom(gid, PHIEN);
 }
 
 $('f').onsubmit = e => { e.preventDefault(); show($('q').value); };
-google.script.run.withSuccessHandler(c => {
+
+function batDau(c) {
   CFG = c; const me = $('me'); me.textContent = '';
-  if (c.me) me.append('Em: ', el('b', '', c.me.ten), ' – ' + c.me.mssv + ', nhóm ' + c.me.nhom + '. Em trả lời được các nhận xét của nhóm mình.');
-  else if (c.email) me.textContent = 'Email ' + c.email + ' không có trong danh sách lớp: em xem được nhận xét nhưng chưa trả lời được.';
-  else me.textContent = 'Em đăng nhập bằng tài khoản email HUS để trả lời nhận xét của nhóm.';
-  const a = el('a', '', 'Xem bảng tổng hợp cả lớp'); a.href = c.bang; a.target = '_blank'; me.append(' ', a);
-  show(NHOM0 || (c.me && c.me.nhom) || '');
-}).withFailureHandler(e => $('me').textContent = e.message).khoiDong();
+  if (c.me) {
+    $('login').hidden = true; $('f').hidden = false;
+    me.append('Em: ', el('b', '', c.me.ten), ' – ' + c.me.mssv + ', nhóm ' + c.me.nhom + '. Em trả lời được các nhận xét của nhóm mình. ');
+    const a = el('a', '', 'Xem bảng tổng hợp cả lớp'); a.href = c.bang; a.target = '_blank';
+    const out = el('a', '', 'Đăng xuất'); out.href = '#'; out.onclick = ev => { ev.preventDefault(); run().dangXuat(PHIEN); luu(''); location.reload(); };
+    me.append(a, ' · ', out);
+    show(NHOM0 || c.me.nhom);
+  } else {
+    if (PHIEN) luu('');
+    me.textContent = 'Em đăng nhập để xem nhận xét và phản hồi cho nhóm mình.';
+    $('login').hidden = false; $('f').hidden = true; $('out').textContent = '';
+  }
+}
+
+const lmsg = (t, ok) => { $('lmsg').className = ok ? 'ok' : 'err'; $('lmsg').textContent = t; };
+$('fe').onsubmit = e => {
+  e.preventDefault(); const em = $('em').value.trim(); if (!em) return;
+  $('be').disabled = true; lmsg('Đang gửi mã…', true);
+  run().withSuccessHandler(() => { $('be').disabled = false; $('fm').hidden = false; $('ma').focus();
+    lmsg('Đã gửi mã tới ' + em + '. Em xem hộp thư (cả mục Spam), mã có hiệu lực 10 phút.', true); })
+    .withFailureHandler(err => { $('be').disabled = false; lmsg(err.message); }).guiMa(em);
+};
+$('fm').onsubmit = e => {
+  e.preventDefault(); $('bm').disabled = true;
+  run().withSuccessHandler(r => { $('bm').disabled = false; luu(r.phien); lmsg('', true); batDau(r.info); })
+    .withFailureHandler(err => { $('bm').disabled = false; lmsg(err.message); }).xacNhan($('em').value.trim(), $('ma').value.trim());
+};
+
+run().withSuccessHandler(batDau).withFailureHandler(e => $('me').textContent = e.message).khoiDong(PHIEN);
 }
 </script></body></html>`;
