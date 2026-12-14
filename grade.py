@@ -88,28 +88,45 @@ def run_peer(cfg, groups, students, meta, source=None, sheet=None):
     gv = ai_feedback.build_items(load_ai_results(cfg, groups), approved, cfg["rubric"], feedback.make_masker(students))
     print(f"Nhận xét theo rubric: {len(gv)} nhóm đã duyệt cho sinh viên xem (duyệt trong {cfg['_dir'] / ai_feedback.APPROVAL_FILE})")
     res["replies"] = None
+    link = feedback.reply_link(ff)
+    reps = []
     try:
         from scoring.util import read_workbook
 
         xls = read_workbook(ff.get("source") or source or cfg["peer"]["source"], cfg["_dir"])
-        rep = feedback.load_replies(xls, ff.get("responses_sheet", ""))
-        if len(rep):
-            fb, res["replies"] = feedback.attach_replies(fb, rep, students, {it["code"]: g for g, it in gv.items()})
-            ai_feedback.attach_replies(gv, res["replies"])
-            st = res["replies"]["Trang_thai"].value_counts()
-            print(f"Phản hồi của các nhóm: {len(rep)} lượt, hợp lệ {int(st.get('hợp lệ', 0))}; " +
-                  ", ".join(f"{k} {v}" for k, v in st.items() if k != "hợp lệ"))
+        reps.append(feedback.load_replies(xls, ff.get("responses_sheet", "")))
     except Exception as e:
-        print(f"Chưa đọc được phản hồi của các nhóm: {e}")
+        if ff.get("source"):
+            print(f"Chưa đọc được phản hồi qua Google Form: {e}")
+    if ff.get("sheet_webapp"):
+        # cập nhật danh sách lớp cho trang phản hồi và lấy các phản hồi các em đã gửi trên trang
+        try:
+            r = feedback.webapp_call(ff["sheet_webapp"], {"token": ff.get("sheet_token", ""),
+                                                          "roster": feedback.roster_rows(students)})
+            reps.append(feedback.web_replies(r))
+            print(f"Trang phản hồi: danh sách lớp {r.get('roster')} sinh viên, {len(reps[-1])} phản hồi đã gửi trên trang")
+        except Exception as e:
+            print(f"Chưa lấy được phản hồi trên trang (web app): {e}")
+    rep = pd.concat([x for x in reps if len(x)], ignore_index=True) if any(len(x) for x in reps) else None
+    if rep is not None:
+        fb, res["replies"] = feedback.attach_replies(fb, rep, students, {it["code"]: g for g, it in gv.items()})
+        ai_feedback.attach_replies(gv, res["replies"])
+        st = res["replies"]["Trang_thai"].value_counts()
+        print(f"Phản hồi của các nhóm: {len(rep)} lượt, hợp lệ {int(st.get('hợp lệ', 0))}; " +
+              ", ".join(f"{k} {v}" for k, v in st.items() if k != "hợp lệ"))
+    n_long = feedback.long_comments(fb)
+    if n_long:
+        print(f"Lưu ý: {n_long} nhận xét dài quá 1000 ký tự (kỳ này cô giới hạn 1000 ký tự trên form chấm chéo)")
     res["feedback"] = fb
     title = f"Nhận xét chấm chéo – {cfg['assignment']}"
-    feedback.write_lookup_html(cfg["output_dir"] / "tra_cuu_nhan_xet.html", title, fb, groups, ff.get("prefill_url", ""), gv)
+    feedback.write_lookup_html(cfg["output_dir"] / "tra_cuu_nhan_xet.html", title, fb, groups, link, gv)
     feedback.write_share_excel(cfg["output_dir"] / "nhan_xet_theo_nhom.xlsx", fb)
-    n = feedback.write_comments_table(cfg["output_dir"] / "bang_tong_hop_nhan_xet.xlsx", fb, ff.get("prefill_url", ""), ai=gv)
+    n = feedback.write_comments_table(cfg["output_dir"] / "bang_tong_hop_nhan_xet.xlsx", fb, link, ai=gv)
     print(f"Bảng tổng hợp nhận xét và phản hồi (mẫu ProjectComments): {n} nhận xét -> {cfg['output_dir'] / 'bang_tong_hop_nhan_xet.xlsx'}")
     if ff.get("sheet_webapp"):
         try:
-            r = feedback.push_comments_sheet(ff["sheet_webapp"], cfg["output_dir"] / "bang_tong_hop_nhan_xet.xlsx")
+            r = feedback.push_comments_sheet(ff["sheet_webapp"], cfg["output_dir"] / "bang_tong_hop_nhan_xet.xlsx",
+                                          ff.get("sheet_token", ""))
             print(f"  đã cập nhật Google Sheet chia sẻ cho lớp: {r.get('url')} ({r.get('rows')} dòng)")
         except Exception as e:
             print(f"  chưa cập nhật được Google Sheet: {e}")

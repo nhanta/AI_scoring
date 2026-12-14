@@ -106,30 +106,58 @@ def build_items(ai_results: list[dict], approved: dict, rubric: dict, mask) -> d
             "suggestions": [mask(x) for x in r.get("suggestions") or []],
             "replies": [],
         }
+        out[gid]["text"] = as_text(out[gid])
     return out
 
 
-def as_text(item: dict) -> str:
-    """Bản chữ gọn cho một ô của bảng tổng hợp."""
+MAX_CHARS = 1000  # cô giới hạn mỗi nhận xét tối đa 1000 ký tự
+
+
+def _first_sentence(t: str) -> str:
+    import re
+
+    t = " ".join(str(t or "").split())
+    m = re.match(r"(.+?[.!?])(\s|$)", t)
+    return (m.group(1) if m else t).strip()
+
+
+def as_text(item: dict, limit: int = MAX_CHARS) -> str:
+    """Bản gọn (tối đa `limit` ký tự) của nhận xét theo rubric: dùng cho bảng tổng hợp và trang tra cứu.
+
+    Ưu tiên: lời nhắn của cô, tổng, mức từng tiêu chí và nhận xét một câu; sau đó điều cần làm để lên mức trên
+    (khía cạnh có mức thấp nhất), góp ý, điểm mạnh. Phần không đủ chỗ thì bỏ, không cắt giữa câu.
+    """
     num = lambda x: (f"{x:g}" if isinstance(x, (int, float)) else str(x)).replace(".", ",")
-    lines = [f"[{item['source']}]"]
+    head = []
     if item["note"]:
-        lines.append(f"Lời nhắn của cô: {item['note']}")
+        head.append(f"Lời nhắn của cô: {item['note']}")
     if item["total"] is not None:
-        lines.append(f"Tổng: {num(item['total'])}/10 – {item['grade']}")
+        head.append(f"Tổng: {num(item['total'])}/10 – {item['grade']}")
+    crit = []
     for c in item["crit"]:
-        sc = f", {num(c['points'])}/{num(c['max'])}" if c["points"] is not None else ""
-        lines.append(f"\n▸ {c['name']}: Mức {c['level']}{sc}. {c['summary']}".rstrip())
-        for a in c["aspects"]:
-            lines.append(f"  • {a['aspect']} – Mức {a['level']}: “{a['match']}”")
-            if a["missing"]:
-                lines.append(f"    Để lên mức trên: {a['missing']}")
-        lines += [f"  • {e}" for e in c["evidence"]]
-    for title, key in (("Điểm mạnh", "strengths"), ("Cần cải thiện", "weaknesses"), ("Góp ý", "suggestions")):
-        if item[key]:
-            lines.append(f"\n{title}:")
-            lines += [f"  – {x}" for x in item[key]]
-    return "\n".join(lines)
+        sc = f" ({num(c['points'])}/{num(c['max'])})" if c["points"] is not None else ""
+        crit.append(f"• {c['name']} – Mức {c['level']}{sc}: {_first_sentence(c['summary'] or (c['evidence'] or [''])[0])}")
+    ups = []
+    for c in item["crit"]:
+        low = sorted([a for a in c["aspects"] if a["missing"] and (a["level"] or 4) < 4], key=lambda a: a["level"] or 4)
+        if low:
+            ups.append(f"• {c['name']}: {_first_sentence(low[0]['missing'])}")
+    extra = [("Để lên mức trên:", ups),
+             ("Góp ý:", [f"• {_first_sentence(x)}" for x in item["suggestions"][:2]]),
+             ("Điểm mạnh:", [f"• {_first_sentence(x)}" for x in item["strengths"][:2]])]
+
+    lines = head + crit
+
+    def fits(ls):
+        return len("\n".join(ls)) <= limit
+
+    for title, items in extra:
+        added = False
+        for it in items:
+            trial = lines + ([title] if not added else []) + [it]
+            if fits(trial):
+                lines, added = trial, True
+    return "\n".join(lines)[:limit]
 
 
 def attach_replies(items: dict, replies: pd.DataFrame | None) -> None:

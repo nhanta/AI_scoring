@@ -283,10 +283,41 @@ def write_comments_table(path: Path, table: pd.DataFrame, form_url: str = "", sh
     return len(t)
 
 
-def push_comments_sheet(webapp_url: str, xlsx_path: Path) -> dict:
+def webapp_call(webapp_url: str, payload: dict, timeout: int = 180) -> dict:
+    """Gọi web app Apps Script (tools/bang_tong_hop.gs)."""
+    import requests
+
+    resp = requests.post(webapp_url, json=payload, timeout=timeout)
+    resp.raise_for_status()
+    try:
+        return resp.json()
+    except ValueError:
+        raise RuntimeError("Web app không trả về JSON (kiểm tra quyền truy cập: Bất kỳ ai, và mã bí mật sheet_token)")
+
+
+def roster_rows(students: pd.DataFrame) -> list[list[str]]:
+    """Danh sách lớp gửi lên file nội bộ của web app (để biết người đăng nhập là ai, thuộc nhóm nào)."""
+    em = students["email"] if "email" in students else pd.Series([""] * len(students), index=students.index)
+    return [[str(a), str(b), str(c), "" if pd.isna(d) else str(d)]
+            for a, b, c, d in zip(students["student_id"], students["name"], students["group_id"], em)]
+
+
+def web_replies(r: dict) -> pd.DataFrame:
+    """Phản hồi sinh viên gửi trên trang web app, cùng dạng với load_replies."""
+    rows = r.get("replies") or []
+    return pd.DataFrame({
+        "Thoi_gian": pd.to_datetime([x.get("thoi_gian") for x in rows], errors="coerce", dayfirst=True),
+        "Email": [str(x.get("email", "")).strip().lower() for x in rows],
+        "Ma_nhan_xet": [str(x.get("ma", "")).strip() for x in rows],
+        "Ma_nhom_khai": [str(x.get("nhom", "")).strip() for x in rows],
+        "Y_kien": [str(x.get("y", "")) for x in rows],
+        "Phan_hoi": [str(x.get("p", "")) for x in rows],
+    }, columns=["Thoi_gian", "Email", "Ma_nhan_xet", "Ma_nhom_khai", "Y_kien", "Phan_hoi"])
+
+
+def push_comments_sheet(webapp_url: str, xlsx_path: Path, token: str = "") -> dict:
     """Gửi bảng tổng hợp (file Excel vừa xuất) tới web app Apps Script để ghi lên Google Sheet chia sẻ cho lớp."""
     import openpyxl
-    import requests
 
     ws = openpyxl.load_workbook(xlsx_path).active
     head = [c.value for c in ws[1]]
@@ -295,12 +326,20 @@ def push_comments_sheet(webapp_url: str, xlsx_path: Path) -> dict:
         v = [c.value for c in r]
         v[0] = v[0].strftime("%d/%m/%Y %H:%M:%S") if hasattr(v[0], "strftime") else (v[0] or "")
         rows.append([("" if x is None else str(x)) for x in v[:8]] + [r[8].hyperlink.target if r[8].hyperlink else ""])
-    resp = requests.post(webapp_url, json={"head": head, "rows": rows}, timeout=180)
-    resp.raise_for_status()
-    try:
-        return resp.json()
-    except ValueError:
-        raise RuntimeError("Web app không trả về JSON (kiểm tra quyền truy cập: Bất kỳ ai)")
+    return webapp_call(webapp_url, {"token": token, "head": head, "rows": rows})
+
+
+def reply_link(ff: dict) -> str:
+    """Link nút Trả lời: trang phản hồi (web app) nếu có, không thì Google Form điền sẵn."""
+    page = (ff.get("reply_page") or "").strip()
+    if page:
+        return page + ("&" if "?" in page else "?") + "nhom=MA_NHOM&ma=MA_NHAN_XET"
+    return ff.get("prefill_url", "")
+
+
+def long_comments(table: pd.DataFrame, limit: int = 1000) -> int:
+    t = table[table["Giu"]]
+    return int((t["Nhan_xet"].astype(str).str.len() > limit).sum())
 
 
 LOOKUP = r"""<!DOCTYPE html>
@@ -325,7 +364,7 @@ h3{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute
 .sugg{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}.sugg a{color:var(--accent);text-decoration:none;font-size:13px;background:var(--chip);padding:2px 10px;border-radius:999px}
 footer{margin-top:40px;font-size:12.5px;color:var(--muted)}
 .meta{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:8px;white-space:normal}.code{font-size:12.5px;color:var(--muted)}
-.gv{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:14px 16px;margin:0 0 9px}
+.gv .txt{white-space:pre-wrap}.gv{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:14px 16px;margin:0 0 9px}
 .gv .src{font-size:12.5px;color:var(--muted);margin-bottom:6px}.gv h4{margin:12px 0 4px;font-size:15px}.gv .lv{font-weight:600}
 .gv ul{margin:4px 0 0 18px;padding:0}.gv li{margin:3px 0}.gv q{color:var(--muted);font-style:italic}.gv details{margin-top:6px}.gv summary{cursor:pointer;color:var(--accent);font-size:14px;min-height:28px}
 .rep{font-size:14px;font-weight:600;color:var(--accent);text-decoration:none;padding:6px 0}.reply{margin-top:8px;padding:8px 12px;border-left:3px solid var(--accent);background:var(--chip);border-radius:0 8px 8px 0;white-space:pre-line}
@@ -348,16 +387,11 @@ function find(q){q=q.trim();if(!q)return null;if(D.groups[q])return q;
  if(g&&c)return byKey[+c[1]+'.'+ +g[1]]||null; return byKey[key(q)]||null}
 function item(x,gid){if(typeof x==='string')return `<div class="c">${esc(x)}</div>`;
  const link=D.form?D.form.replace('MA_NHAN_XET',encodeURIComponent(x.id)).replace('MA_NHOM',encodeURIComponent(gid)):'';
- return `<div class="c">${esc(x.t)}<div class="meta"><span class="code">Mã ${esc(x.id)}</span>${link?`<a class="rep" href="${esc(link)}" target="_blank" rel="noopener">Phản hồi ↗</a>`:''}</div>${(x.r||[]).map(r=>`<div class="reply"><b>Nhóm phản hồi · ${esc(r.y)}</b><br>${esc(r.p)}</div>`).join('')}</div>`}
-function gvBlock(g,gid){if(!g)return '';const n=x=>String(+x).replace('.',',');
+ return `<div class="c">${esc(x.t)}<div class="meta"><span class="code">Mã ${esc(x.id)}</span>${link?`<a class="rep" href="${esc(link)}" target="_blank" rel="noopener">Trả lời ↗</a>`:''}</div>${(x.r||[]).map(r=>`<div class="reply"><b>Nhóm phản hồi · ${esc(r.y)}</b><br>${esc(r.p)}</div>`).join('')}</div>`}
+function gvBlock(g,gid){if(!g)return '';
  const link=D.form?D.form.replace('MA_NHAN_XET',encodeURIComponent(g.code)).replace('MA_NHOM',encodeURIComponent(gid)):'';
- const li=a=>a&&a.length?`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
- const crit=g.crit.map(c=>`<h4>${esc(c.name)}: <span class="lv">Mức ${c.level}</span>${c.points!=null?` · ${n(c.points)}/${n(c.max)}`:''}</h4>
-  <div>${esc(c.summary)}</div>${c.aspects.length?`<details><summary>Xem theo từng khía cạnh</summary><ul>${c.aspects.map(a=>`<li><b>${esc(a.aspect)} – Mức ${a.level}:</b> <q>${esc(a.match)}</q><br>${esc(a.observed)}${a.missing?`<br><b>Để lên mức trên:</b> ${esc(a.missing)}`:''}</li>`).join('')}</ul></details>`:li(c.evidence)}`).join('');
- return `<h3>Nhận xét theo rubric</h3><div class="gv"><div class="src">${esc(g.source)}</div>${g.note?`<div><b>Lời nhắn của cô:</b> ${esc(g.note)}</div>`:''}
-  ${g.total!=null?`<div><b>Tổng: ${n(g.total)}/10 – ${esc(g.grade)}</b></div>`:''}${crit}
-  ${g.strengths.length?`<h4>Điểm mạnh</h4>${li(g.strengths)}`:''}${g.weaknesses.length?`<h4>Cần cải thiện</h4>${li(g.weaknesses)}`:''}${g.suggestions.length?`<h4>Góp ý</h4>${li(g.suggestions)}`:''}
-  <div class="meta"><span class="code">Mã ${esc(g.code)}</span>${link?`<a class="rep" href="${esc(link)}" target="_blank" rel="noopener">Phản hồi ↗</a>`:''}</div>
+ return `<h3>Nhận xét theo rubric</h3><div class="gv"><div class="src">${esc(g.source)}</div><div class="txt">${esc(g.text)}</div>
+  <div class="meta"><span class="code">Mã ${esc(g.code)}</span>${link?`<a class="rep" href="${esc(link)}" target="_blank" rel="noopener">Trả lời ↗</a>`:''}</div>
   ${(g.replies||[]).map(r=>`<div class="reply"><b>Nhóm phản hồi · ${esc(r.y)}</b><br>${esc(r.p)}</div>`).join('')}</div>`}
 function show(q){const out=document.getElementById('out'), id=find(q);
  if(!id){const near=q?ids.filter(i=>i.toLowerCase().includes(q.trim().toLowerCase())).slice(0,12):[];

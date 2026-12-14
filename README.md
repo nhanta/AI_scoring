@@ -101,31 +101,44 @@ Bỏ ý kiến trống, chỉ khen chung chung ("tốt", "rất hay", "bài làm
 theo độ dài: câu ngắn mà cụ thể như "phụ đề rõ ràng" vẫn được giữ. Họ tên, mã SV, email xuất hiện trong nội dung được thay
 bằng "(tên)", "(mã SV)", "(email)". Sheet `Nhan_xet_theo_nhom` (file của giảng viên) có cột `Ly_do_an` để rà lại.
 
-### Luồng phản hồi
+### Trang phản hồi (trả lời ngay dưới nhận xét)
+
+Sinh viên mở **trang phản hồi** (web app `tools/bang_tong_hop.gs`, đăng nhập email HUS). Trang tự mở nhóm của em; em đọc
+nhận xét nào thì bấm **Trả lời** ngay dưới nhận xét đó, chọn ý kiến (đồng ý / đồng ý một phần / chưa đồng ý / cần trao đổi
+thêm), viết **tối đa 1000 ký tự** và bấm **Gửi**. Phản hồi ghi ngay vào bảng tổng hợp trên Google Sheet, không cần chờ
+chạy lại công cụ.
 
 ```
-Form chấm chéo ──> Sheet phiếu ──┐
-                                 ├──> grade.py peer ──> trang tra cứu + bảng tổng hợp (Google Sheet cho lớp)
-Form phản hồi ──> Sheet trả lời ─┘                          │
-      ^                                                     │ nút Trả lời/Phản hồi mở form,
-      └─────────────────────────────────────────────────────┘ điền sẵn mã nhận xét + mã nhóm
+Form chấm chéo ──> Sheet phiếu ──> grade.py peer ──> bảng tổng hợp (Google Sheet, lớp được xem/nhận xét)
+                                        │                      ^
+                                        │ danh sách lớp        │ ghi ngay khi em bấm Gửi
+                                        v                      │
+                                   web app ── trang phản hồi (đăng nhập HUS) ──┘
 ```
 
-- Mỗi nhận xét có **mã** (ví dụ `A5.01-2738e`), giữ nguyên qua các lần chạy và không suy ngược ra người chấm.
-- Nhóm chọn: đồng ý / đồng ý một phần / chưa đồng ý / cần trao đổi thêm, rồi viết lý do.
-- Form thu **email trường đã xác minh**. Công cụ chỉ nhận phản hồi của thành viên đúng nhóm được nhận xét (nhận ra qua email
-  trong danh sách, hoặc mã SV trong email dạng `mãSV@hus.edu.vn`). Gửi lại nhiều lần thì lấy bản mới nhất.
-- Phản hồi hợp lệ hiện dưới nhận xét trên trang tra cứu và trong bảng tổng hợp (cột Phản hồi của nhóm, Người phản hồi,
-  Mã SV phản hồi). Mọi lượt gửi, kể cả bị loại và lý do, ghi ở sheet `Phan_hoi_nhan_xet` của `ket_qua_cham.xlsx`.
-- **Không tự cập nhật theo thời gian thực:** chạy `grade.py … peer` mỗi khi muốn cập nhật.
+- **Người trả lời** lấy từ tài khoản đăng nhập, không phải tự khai. Chỉ thành viên nhóm được nhận xét mới thấy nút Trả lời;
+  máy chủ kiểm tra lại khi gửi. Gửi lại thì lấy bản mới nhất của em.
+- Danh sách lớp (để biết em thuộc nhóm nào) và nhật ký phản hồi có email nằm trong file **"Dữ liệu nội bộ – phản hồi nhận
+  xét VNU1001 (không chia sẻ)"** trong Drive của người triển khai. Không chia sẻ file này.
+- Mỗi nhận xét có **mã** (ví dụ `A5.01-2738e`, nhận xét theo rubric là `A5.01-GV`), giữ nguyên qua các lần chạy và không
+  suy ngược ra người chấm. Link Trả lời trong bảng và trên trang tra cứu mở trang phản hồi đúng nhận xét đó.
+- Mỗi lần chạy `peer`, công cụ gửi danh sách lớp lên web app và lấy các phản hồi về: chúng có trong trang tra cứu và sheet
+  `Phan_hoi_nhan_xet` của `ket_qua_cham.xlsx`.
+- Google Form phản hồi (`tools/tao_form_phan_hoi.gs`) vẫn dùng được nếu chưa có trang phản hồi; phản hồi qua form được gộp
+  chung.
+
+**Giới hạn 1000 ký tự:** áp dụng cho phản hồi (trang và máy chủ đều chặn) và cho nhận xét theo rubric (bản gọn, xem dưới).
+Nhận xét chấm chéo do sinh viên viết trên form của giảng viên: đặt giới hạn ở form đó (câu hỏi đoạn văn > ⋮ > Xác thực câu
+trả lời > Độ dài > Số ký tự tối đa > 1000). Công cụ báo số nhận xét dài quá 1000 ký tự khi chạy `peer`.
 
 ### Bảng tổng hợp cho lớp (mẫu `ProjectComments`)
 
 Cột: Timestamp · Nhóm được chấm · Nhận xét thêm · **Phản hồi của nhóm · Người phản hồi · Mã SV phản hồi · Ghi chú**
-(tô cam nhạt) · Mã nhận xét · Trả lời (link mở form điền sẵn). Các em chỉ cần quyền xem.
+(tô cam nhạt) · Mã nhận xét · Trả lời (link mở trang phản hồi). Lớp chỉ cần quyền **xem** hoặc **nhận xét**: phản hồi đi
+qua trang, không ai phải sửa trực tiếp bảng.
 
-Nếu `feedback_form.sheet_webapp` có giá trị, mỗi lần chạy `peer` công cụ tự ghi bảng lên Google Sheet qua web app,
-**giữ nguyên cột Ghi chú** giảng viên đã gõ (khớp theo mã nhận xét).
+Mỗi lần chạy `peer` công cụ ghi lại bảng qua web app, **giữ nguyên cột Ghi chú** giảng viên đã gõ và các phản hồi đã gửi
+trên trang (khớp theo mã nhận xét).
 
 ### Nhận xét theo rubric cho sinh viên (giảng viên duyệt trước)
 
@@ -141,9 +154,11 @@ từng tiêu chí và tóm tắt. Giảng viên điền:
 
 Các cột này được giữ nguyên qua các lần chạy. Đóng file Excel trước khi chạy để công cụ ghi được nhóm mới.
 
-Với nhóm đã duyệt, nhận xét hiện ở mục **"Nhận xét theo rubric"** đầu trang tra cứu (mức từng tiêu chí, câu rubric khớp,
-nhóm đã làm gì, cần gì để lên mức trên, điểm mạnh, cần cải thiện, góp ý) và ở dòng đầu (nền xanh nhạt) của nhóm trong
-bảng tổng hợp, mã `<nhóm>-GV`. Các em phản hồi bằng nút Trả lời/Phản hồi như với nhận xét chấm chéo. Nhận xét được
+Với nhóm đã duyệt, nhận xét hiện ở mục **"Nhận xét theo rubric"** đầu trang phản hồi và trang tra cứu (mức từng tiêu chí,
+để lên mức trên, góp ý, điểm mạnh) và ở dòng đầu (nền xanh nhạt) của nhóm trong bảng tổng hợp, mã `<nhóm>-GV`. Đây là bản
+gọn **tối đa 1000 ký tự**: lời nhắn của cô, tổng, mức và một câu nhận xét cho mỗi tiêu chí, rồi tới điều cần làm để lên mức
+trên, góp ý, điểm mạnh nếu còn chỗ (không cắt giữa câu). Bản đầy đủ từng khía cạnh vẫn ở dashboard và sheet `AI_Chi_tiet`
+cho giảng viên. Các em trả lời như với nhận xét chấm chéo. Nhận xét được
 ghi rõ nguồn "AI hỗ trợ, giảng viên đã duyệt" và đã che tên, mã SV; phần bảng tự đánh giá thành viên không được hiện.
 
 ### Thiết lập Google (một lần)
@@ -153,10 +168,16 @@ Làm trong tài khoản Google sẽ giữ form và bảng:
 1. **Form phản hồi:** <https://script.google.com> > Dự án mới > dán `tools/tao_form_phan_hoi.gs` > chạy `taoFormPhanHoi`,
    cấp quyền. Nhật ký thực thi in ra **link điền sẵn** (`feedback_form.prefill_url`) và **file câu trả lời**
    (`feedback_form.source`). Mở quyền xem bằng link cho file câu trả lời để công cụ đọc được.
-2. **Bảng tổng hợp:** trong dự án Apps Script, dán `tools/bang_tong_hop.gs`, chạy `taoBangThu` một lần để tạo Sheet, rồi
-   Triển khai > Tùy chọn triển khai mới > Ứng dụng web (Thực thi: Tôi; Truy cập: Bất kỳ ai). Dán URL web app vào
-   `feedback_form.sheet_webapp`. Mở quyền xem bằng link cho Sheet rồi gửi link cho lớp.
-3. Ghi các link vào `config.local.yaml`.
+2. **Bảng tổng hợp và trang phản hồi:** trong dự án Apps Script, dán `tools/bang_tong_hop.gs`, chạy `taoBangThu` một lần
+   (cấp quyền), rồi triển khai **hai lần** dưới dạng Ứng dụng web, cả hai Thực thi với tư cách: Tôi:
+   - Truy cập **Bất kỳ ai** → URL vào `feedback_form.sheet_webapp` (chỉ công cụ dùng, không chia sẻ).
+   - Truy cập **Bất kỳ ai trong miền HUS** → URL vào `feedback_form.reply_page` và gửi cho lớp. Trang dựa vào tài khoản HUS
+     để biết em là ai, nên tài khoản triển khai phải cùng miền với sinh viên.
+   Đặt `feedback_form.sheet_token` là một chuỗi ngẫu nhiên dài; lần chạy `peer` đầu tiên gán mã này cho web app, sau đó web
+   app từ chối dữ liệu không có đúng mã. Sửa code thì vào Quản lý tùy chọn triển khai, sửa từng bản, chọn Phiên bản mới
+   (URL giữ nguyên).
+3. Chia sẻ bảng tổng hợp: Bất kỳ ai có đường liên kết, quyền Người xem hoặc Người nhận xét.
+4. Ghi các link vào `config.local.yaml`.
 
 Muốn tắt web app: Apps Script > Triển khai > Quản lý tùy chọn triển khai > Lưu trữ.
 

@@ -6,4 +6,6 @@ peer:
 feedback_form:
   prefill_url: ''
   sheet_webapp: ''
+  sheet_token: ""            # mã bí mật để grade.py ghi vào web app (lần gửi đầu tiên đặt mã); chỉ để trong config.local.yaml
+  reply_page: ""             # URL trang phản hồi cho lớp (lần triển khai thứ hai, quyền: mọi người trong miền HUS); có thì nút Trả lời mở trang này
   source: ''

@@ -38,6 +38,8 @@ peer:
 feedback_form:
   prefill_url: ""                # "Link điền sẵn" script in ra (có chữ MA_NHAN_XET và MA_NHOM); trống = trang tra cứu chưa có nút Phản hồi
   sheet_webapp: ""               # URL web app (tools/bang_tong_hop.gs): mỗi lần chạy tự đẩy bảng tổng hợp lên Google Sheet cho lớp; không chia sẻ URL này
+  sheet_token: ""            # mã bí mật để grade.py ghi vào web app (lần gửi đầu tiên đặt mã); chỉ để trong config.local.yaml
+  reply_page: ""             # URL trang phản hồi cho lớp (lần triển khai thứ hai, quyền: mọi người trong miền HUS); có thì nút Trả lời mở trang này
   responses_sheet: ""            # tên sheet câu trả lời (mặc định script đặt Phan_hoi_nhan_xet); trống = tự tìm sheet có cột "Mã nhận xét"
   source: ""   # file câu trả lời của form phản hồi: đặt trong config.local.yaml
 
