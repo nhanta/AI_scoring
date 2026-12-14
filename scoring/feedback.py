@@ -94,12 +94,12 @@ def load_replies(xls, sheet: str = "") -> pd.DataFrame:
     return pd.DataFrame(columns=["Thoi_gian", "Email", "Ma_nhan_xet", "Ma_nhom_khai", "Y_kien", "Phan_hoi"])
 
 
-def attach_replies(table: pd.DataFrame, replies: pd.DataFrame, students: pd.DataFrame):
+def attach_replies(table: pd.DataFrame, replies: pd.DataFrame, students: pd.DataFrame, extra_codes: dict | None = None):
     """Kiểm tra từng phản hồi (mã nhận xét có thật, người gửi thuộc đúng nhóm được nhận xét), ghép vào bảng nhận xét.
     Mỗi người chỉ tính phản hồi mới nhất cho một nhận xét. Trả về (bảng nhận xét có cột phản hồi, bảng phản hồi kèm trạng thái)."""
     mask = make_masker(students)
     r = replies.copy()
-    code_group = dict(zip(table["Ma_nhan_xet"], table["Ma_nhom"]))
+    code_group = {**dict(zip(table["Ma_nhan_xet"], table["Ma_nhom"])), **(extra_codes or {})}
     email_group = {str(e).strip().lower(): g for e, g in zip(students.get("email", []), students["group_id"])
                    if "@" in str(e)}
     id_group = {str(i).strip(): g for i, g in zip(students["student_id"], students["group_id"]) if str(i).strip()}
@@ -177,7 +177,7 @@ def _topic(series: pd.Series) -> str:
     return s[key == top].iloc[0]
 
 
-def lookup_data(title: str, table: pd.DataFrame, groups: pd.DataFrame, form_url: str = "") -> dict:
+def lookup_data(title: str, table: pd.DataFrame, groups: pd.DataFrame, form_url: str = "", ai: dict | None = None) -> dict:
     """Dữ liệu cho trang tra cứu. form_url: link điền sẵn của form phản hồi (có chữ MA_NHAN_XET, MA_NHOM)."""
     def items(df):
         reps = df["_replies"] if "_replies" in df else [[]] * len(df)
@@ -193,11 +193,14 @@ def lookup_data(title: str, table: pd.DataFrame, groups: pd.DataFrame, form_url:
             "self": items(keep[keep["Nguon"] == "Thành viên nhóm"]),
             "forms": int(len(g)), "hidden": int((~g["Giu"]).sum()),
         }
+        if ai and gid in ai:
+            data[gid]["gv"] = ai[gid]
     return {"title": title, "groups": data, "form": form_url, "updated": datetime.now().strftime("%d/%m/%Y")}
 
 
-def write_lookup_html(path: Path, title: str, table: pd.DataFrame, groups: pd.DataFrame, form_url: str = ""):
-    data = lookup_data(title, table, groups, form_url)
+def write_lookup_html(path: Path, title: str, table: pd.DataFrame, groups: pd.DataFrame, form_url: str = "",
+                      ai: dict | None = None):
+    data = lookup_data(title, table, groups, form_url, ai)
     html = LOOKUP.replace("/*TITLE*/", title).replace("/*DATA*/null", json.dumps(data, ensure_ascii=False))
     path.write_text(html, encoding="utf-8")
 
@@ -216,7 +219,8 @@ def write_share_excel(path: Path, table: pd.DataFrame):
     ])
 
 
-def write_comments_table(path: Path, table: pd.DataFrame, form_url: str = "", sheet: str = "ProjectComments"):
+def write_comments_table(path: Path, table: pd.DataFrame, form_url: str = "", sheet: str = "ProjectComments",
+                         ai: dict | None = None):
     """Bảng tổng hợp nhận xét + phản hồi theo mẫu cô dùng (ProjectComments): mỗi nhận xét của nhóm khác một dòng,
     xếp theo nhóm; cột Phản hồi / Người phản hồi / Mã SV / Ghi chú tô cam nhạt, được điền từ Google Form phản hồi.
     Thêm cột Mã nhận xét và link Trả lời (mở form điền sẵn) để các nhóm không cần quyền sửa file."""
@@ -227,7 +231,18 @@ def write_comments_table(path: Path, table: pd.DataFrame, form_url: str = "", sh
     for c in ["Phan_hoi_nhom", "Nguoi_phan_hoi", "Ma_SV_phan_hoi"]:
         if c not in t:
             t[c] = ""
-    t = t.sort_values(["Ma_nhom", "Timestamp_"])
+    t["Is_gv"] = 0
+    if ai:
+        from .ai_feedback import as_text
+
+        gv = pd.DataFrame([{
+            "Ma_nhom": gid, "Ma_nhan_xet": it["code"], "Nhan_xet": as_text(it), "Timestamp_": pd.NaT, "Is_gv": -1,
+            "Phan_hoi_nhom": "\n".join(f"[{r['y']}] {r['p']}" for r in it["replies"]),
+            "Nguoi_phan_hoi": "\n".join(r["name"] for r in it["replies"]),
+            "Ma_SV_phan_hoi": "\n".join(r["sid"] for r in it["replies"]),
+        } for gid, it in ai.items()])
+        t = pd.concat([gv, t], ignore_index=True)
+    t = t.sort_values(["Ma_nhom", "Is_gv", "Timestamp_"])
     head = ["Timestamp", "Nhóm được chấm", "Nhận xét thêm", "Phản hồi của nhóm", "Người phản hồi", "Mã SV phản hồi",
             "Ghi chú", "Mã nhận xét", "Trả lời"]
     widths = [16.7, 10.6, 50, 57, 28.4, 13.3, 28.4, 16, 10]
@@ -255,6 +270,8 @@ def write_comments_table(path: Path, table: pd.DataFrame, form_url: str = "", sh
             c = ws.cell(i, j, v)
             c.font, c.alignment = font, mid
             c.border = Border(hair, hair, hair, hair)
+            if x.Is_gv < 0 and j <= 3:
+                c.fill = PatternFill("solid", fgColor="FFE8F0FE")  # dòng nhận xét theo rubric: nền xanh nhạt
         ws.cell(i, 1).number_format = "m/d/yyyy h:mm:ss"
         if link:
             c = ws.cell(i, 9)
@@ -308,6 +325,9 @@ h3{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute
 .sugg{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}.sugg a{color:var(--accent);text-decoration:none;font-size:13px;background:var(--chip);padding:2px 10px;border-radius:999px}
 footer{margin-top:40px;font-size:12.5px;color:var(--muted)}
 .meta{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:8px;white-space:normal}.code{font-size:12.5px;color:var(--muted)}
+.gv{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:14px 16px;margin:0 0 9px}
+.gv .src{font-size:12.5px;color:var(--muted);margin-bottom:6px}.gv h4{margin:12px 0 4px;font-size:15px}.gv .lv{font-weight:600}
+.gv ul{margin:4px 0 0 18px;padding:0}.gv li{margin:3px 0}.gv q{color:var(--muted);font-style:italic}.gv details{margin-top:6px}.gv summary{cursor:pointer;color:var(--accent);font-size:14px;min-height:28px}
 .rep{font-size:14px;font-weight:600;color:var(--accent);text-decoration:none;padding:6px 0}.reply{margin-top:8px;padding:8px 12px;border-left:3px solid var(--accent);background:var(--chip);border-radius:0 8px 8px 0;white-space:pre-line}
 </style></head><body><main>
 <h1 id="t"></h1><div class="muted" id="sub"></div>
@@ -329,6 +349,16 @@ function find(q){q=q.trim();if(!q)return null;if(D.groups[q])return q;
 function item(x,gid){if(typeof x==='string')return `<div class="c">${esc(x)}</div>`;
  const link=D.form?D.form.replace('MA_NHAN_XET',encodeURIComponent(x.id)).replace('MA_NHOM',encodeURIComponent(gid)):'';
  return `<div class="c">${esc(x.t)}<div class="meta"><span class="code">Mã ${esc(x.id)}</span>${link?`<a class="rep" href="${esc(link)}" target="_blank" rel="noopener">Phản hồi ↗</a>`:''}</div>${(x.r||[]).map(r=>`<div class="reply"><b>Nhóm phản hồi · ${esc(r.y)}</b><br>${esc(r.p)}</div>`).join('')}</div>`}
+function gvBlock(g,gid){if(!g)return '';const n=x=>String(+x).replace('.',',');
+ const link=D.form?D.form.replace('MA_NHAN_XET',encodeURIComponent(g.code)).replace('MA_NHOM',encodeURIComponent(gid)):'';
+ const li=a=>a&&a.length?`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
+ const crit=g.crit.map(c=>`<h4>${esc(c.name)}: <span class="lv">Mức ${c.level}</span>${c.points!=null?` · ${n(c.points)}/${n(c.max)}`:''}</h4>
+  <div>${esc(c.summary)}</div>${c.aspects.length?`<details><summary>Xem theo từng khía cạnh</summary><ul>${c.aspects.map(a=>`<li><b>${esc(a.aspect)} – Mức ${a.level}:</b> <q>${esc(a.match)}</q><br>${esc(a.observed)}${a.missing?`<br><b>Để lên mức trên:</b> ${esc(a.missing)}`:''}</li>`).join('')}</ul></details>`:li(c.evidence)}`).join('');
+ return `<h3>Nhận xét theo rubric</h3><div class="gv"><div class="src">${esc(g.source)}</div>${g.note?`<div><b>Lời nhắn của cô:</b> ${esc(g.note)}</div>`:''}
+  ${g.total!=null?`<div><b>Tổng: ${n(g.total)}/10 – ${esc(g.grade)}</b></div>`:''}${crit}
+  ${g.strengths.length?`<h4>Điểm mạnh</h4>${li(g.strengths)}`:''}${g.weaknesses.length?`<h4>Cần cải thiện</h4>${li(g.weaknesses)}`:''}${g.suggestions.length?`<h4>Góp ý</h4>${li(g.suggestions)}`:''}
+  <div class="meta"><span class="code">Mã ${esc(g.code)}</span>${link?`<a class="rep" href="${esc(link)}" target="_blank" rel="noopener">Phản hồi ↗</a>`:''}</div>
+  ${(g.replies||[]).map(r=>`<div class="reply"><b>Nhóm phản hồi · ${esc(r.y)}</b><br>${esc(r.p)}</div>`).join('')}</div>`}
 function show(q){const out=document.getElementById('out'), id=find(q);
  if(!id){const near=q?ids.filter(i=>i.toLowerCase().includes(q.trim().toLowerCase())).slice(0,12):[];
   out.innerHTML=q?`<div class="head"></div><div class="empty">Không tìm thấy nhóm "${esc(q)}".${near.length?`<div class="sugg">${near.map(i=>`<a href="#${i}">${i}</a>`).join('')}</div>`:''}</div>`:'';return}
@@ -336,7 +366,7 @@ function show(q){const out=document.getElementById('out'), id=find(q);
  const list=a=>a.length?a.map(x=>item(x,id)).join(''):'<div class="empty">Chưa có ý kiến.</div>';
  out.innerHTML=`<div class="head"><h2>Nhóm ${esc(id)}</h2>${g.topic?`<div class="muted">${esc(g.topic)}</div>`:''}
   <div class="stats"><span class="chip">${g.peer.length} ý kiến từ nhóm khác</span><span class="chip">${g.self.length} ý kiến của thành viên</span><span class="chip">${g.forms} phiếu chấm hợp lệ</span>${g.hidden?`<span class="chip">đã ẩn ${g.hidden} ý kiến trống/sáo rỗng</span>`:''}</div></div>
-  <h3>Từ các nhóm khác</h3>${list(g.peer)}<h3>Từ thành viên trong nhóm</h3>${list(g.self)}`}
+  ${gvBlock(g.gv,id)}<h3>Từ các nhóm khác</h3>${list(g.peer)}<h3>Từ thành viên trong nhóm</h3>${list(g.self)}`}
 document.getElementById('f').onsubmit=e=>{e.preventDefault();show(document.getElementById('q').value)};
 window.onhashchange=()=>show(decodeURIComponent(location.hash.slice(1)));
 if(location.hash)show(decodeURIComponent(location.hash.slice(1)));

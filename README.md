@@ -127,6 +127,25 @@ Cột: Timestamp · Nhóm được chấm · Nhận xét thêm · **Phản hồi
 Nếu `feedback_form.sheet_webapp` có giá trị, mỗi lần chạy `peer` công cụ tự ghi bảng lên Google Sheet qua web app,
 **giữ nguyên cột Ghi chú** giảng viên đã gõ (khớp theo mã nhận xét).
 
+### Nhận xét theo rubric cho sinh viên (giảng viên duyệt trước)
+
+Nhận xét AI chấm theo rubric **chỉ hiện cho sinh viên khi giảng viên đã duyệt**. Mỗi lần chạy `peer`, công cụ tạo hoặc cập
+nhật `courses/VNU1001-giuaky/duyet_nhan_xet_ai.xlsx` (không lên git), mỗi nhóm một dòng kèm tổng điểm, xếp loại, mức
+từng tiêu chí và tóm tắt. Giảng viên điền:
+
+| Cột | Ý nghĩa |
+|---|---|
+| `Duyet` | gõ `x`: nhóm này hiện nhận xét theo rubric cho sinh viên |
+| `Hien_diem` | gõ `x`: hiện cả điểm từng tiêu chí và tổng (mặc định chỉ hiện mức) |
+| `Loi_nhan_cua_co` | lời nhắn thêm, hiện ở đầu phần nhận xét |
+
+Các cột này được giữ nguyên qua các lần chạy. Đóng file Excel trước khi chạy để công cụ ghi được nhóm mới.
+
+Với nhóm đã duyệt, nhận xét hiện ở mục **"Nhận xét theo rubric"** đầu trang tra cứu (mức từng tiêu chí, câu rubric khớp,
+nhóm đã làm gì, cần gì để lên mức trên, điểm mạnh, cần cải thiện, góp ý) và ở dòng đầu (nền xanh nhạt) của nhóm trong
+bảng tổng hợp, mã `<nhóm>-GV`. Các em phản hồi bằng nút Trả lời/Phản hồi như với nhận xét chấm chéo. Nhận xét được
+ghi rõ nguồn "AI hỗ trợ, giảng viên đã duyệt" và đã che tên, mã SV; phần bảng tự đánh giá thành viên không được hiện.
+
 ### Thiết lập Google (một lần)
 
 Làm trong tài khoản Google sẽ giữ form và bảng:
@@ -151,6 +170,7 @@ Muốn tắt web app: Apps Script > Triển khai > Quản lý tùy chọn triể
 | `courses/*/config.local.yaml` | Link Sheet dữ liệu SV (ai có link đều xem được), URL web app (ai có URL ghi được bảng) |
 | `courses/*/docs/` | Danh sách SV, phiếu chấm, tài liệu của giảng viên |
 | `courses/*/output/`, `courses/*/cache/` | Kết quả có tên, mã SV, email |
+| `courses/*/duyet_nhan_xet_ai.xlsx` | Lựa chọn duyệt của giảng viên, điểm AI từng nhóm |
 
 `config.yaml` chỉ chứa tham số chung; các giá trị trong `config.local.yaml` ghi đè lên nó. Mẫu ở `config.local.example.yaml`.
 
@@ -164,7 +184,7 @@ git status --ignored
 
 ```
 grade.py                         lệnh chạy
-scoring/                         mã nguồn: registry, media, ai_grader, peer, feedback, compare, export, dashboard, util
+scoring/                         mã nguồn: registry, media, ai_grader, ai_feedback, peer, feedback, compare, export, dashboard, util
 tools/
   tao_form_phan_hoi.gs           Apps Script tạo Google Form phản hồi nhận xét
   bang_tong_hop.gs               Apps Script (web app) ghi bảng tổng hợp lên Google Sheet
@@ -172,6 +192,7 @@ courses/VNU1001-giuaky/
   config.yaml                    model, tham số SOP (λ, trọng số, ngưỡng...), cấu hình form
   config.local.example.yaml      mẫu link riêng tư -> chép thành config.local.yaml
   rubric.yaml                    rubric (đổi rubric thì bài sẽ được chấm lại)
+  duyet_nhan_xet_ai.xlsx         giảng viên duyệt nhận xét AI cho sinh viên xem (tự tạo, không lên git)
   docs/  cache/  output/         dữ liệu và kết quả, chỉ để trên máy
 ```
 

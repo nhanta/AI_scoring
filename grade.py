@@ -81,6 +81,12 @@ def run_peer(cfg, groups, students, meta, source=None, sheet=None):
 
     fb = feedback.build_table(res["clean"], res["columns"], students)
     ff = cfg.get("feedback_form") or {}
+    # nhận xét theo rubric (AI hỗ trợ): chỉ nhóm cô đã duyệt trong duyet_nhan_xet_ai.xlsx
+    from scoring import ai_feedback
+
+    approved = ai_feedback.sync_approval(cfg["_dir"], load_ai_results(cfg, groups), cfg["rubric"])
+    gv = ai_feedback.build_items(load_ai_results(cfg, groups), approved, cfg["rubric"], feedback.make_masker(students))
+    print(f"Nhận xét theo rubric: {len(gv)} nhóm đã duyệt cho sinh viên xem (duyệt trong {cfg['_dir'] / ai_feedback.APPROVAL_FILE})")
     res["replies"] = None
     try:
         from scoring.util import read_workbook
@@ -88,7 +94,8 @@ def run_peer(cfg, groups, students, meta, source=None, sheet=None):
         xls = read_workbook(ff.get("source") or source or cfg["peer"]["source"], cfg["_dir"])
         rep = feedback.load_replies(xls, ff.get("responses_sheet", ""))
         if len(rep):
-            fb, res["replies"] = feedback.attach_replies(fb, rep, students)
+            fb, res["replies"] = feedback.attach_replies(fb, rep, students, {it["code"]: g for g, it in gv.items()})
+            ai_feedback.attach_replies(gv, res["replies"])
             st = res["replies"]["Trang_thai"].value_counts()
             print(f"Phản hồi của các nhóm: {len(rep)} lượt, hợp lệ {int(st.get('hợp lệ', 0))}; " +
                   ", ".join(f"{k} {v}" for k, v in st.items() if k != "hợp lệ"))
@@ -96,9 +103,9 @@ def run_peer(cfg, groups, students, meta, source=None, sheet=None):
         print(f"Chưa đọc được phản hồi của các nhóm: {e}")
     res["feedback"] = fb
     title = f"Nhận xét chấm chéo – {cfg['assignment']}"
-    feedback.write_lookup_html(cfg["output_dir"] / "tra_cuu_nhan_xet.html", title, fb, groups, ff.get("prefill_url", ""))
+    feedback.write_lookup_html(cfg["output_dir"] / "tra_cuu_nhan_xet.html", title, fb, groups, ff.get("prefill_url", ""), gv)
     feedback.write_share_excel(cfg["output_dir"] / "nhan_xet_theo_nhom.xlsx", fb)
-    n = feedback.write_comments_table(cfg["output_dir"] / "bang_tong_hop_nhan_xet.xlsx", fb, ff.get("prefill_url", ""))
+    n = feedback.write_comments_table(cfg["output_dir"] / "bang_tong_hop_nhan_xet.xlsx", fb, ff.get("prefill_url", ""), ai=gv)
     print(f"Bảng tổng hợp nhận xét và phản hồi (mẫu ProjectComments): {n} nhận xét -> {cfg['output_dir'] / 'bang_tong_hop_nhan_xet.xlsx'}")
     if ff.get("sheet_webapp"):
         try:

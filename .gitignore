@@ -7,3 +7,4 @@ courses/*/config.local.yaml
 courses/*/output/
 courses/*/docs/
 .claude/
+courses/*/duyet_nhan_xet_ai.xlsx
