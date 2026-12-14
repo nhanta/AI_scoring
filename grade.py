@@ -63,6 +63,18 @@ def load_ai_results(cfg, groups):
     return out
 
 
+def email_table(cfg, roster, found):
+    """output/email_sinh_vien.xlsx: email đăng nhập của từng sinh viên, để cô dán vào cột Email của DS Sinhviên."""
+    src = dict(zip(found["email"], ["phiếu chấm chéo"] * len(found)))
+    rows = [{"Mã SV": sid, "Họ và tên": name, "Mã nhóm": gid, "Email": e,
+             "Nguồn": src.get(e, "danh sách lớp") if e else "chưa có (dùng mãSV@hus.edu.vn)"}
+            for sid, name, gid, em in zip(roster["student_id"], roster["name"], roster["group_id"], roster["email"])
+            for e in (str(em).split(";") if em else [""])]
+    out = cfg["_dir"] / "output" / "email_sinh_vien.xlsx"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(rows).to_excel(out, index=False)
+
+
 def run_peer(cfg, groups, students, meta, source=None, sheet=None):
     from scoring import peer
 
@@ -99,10 +111,18 @@ def run_peer(cfg, groups, students, meta, source=None, sheet=None):
         if ff.get("source"):
             print(f"Chưa đọc được phản hồi qua Google Form: {e}")
     if ff.get("sheet_webapp"):
+        # email đăng nhập: cột Email của danh sách lớp + email Google trên phiếu chấm chéo (ghép theo mã SV)
+        found = feedback.peer_emails(res["raw"], res["columns"], students)
+        roster = feedback.add_emails(students, found)
+        n_mail = int((roster["email"] != "").sum())
+        print(f"Email đăng nhập: {n_mail}/{len(roster)} sinh viên có email "
+              f"({int((students['email'].fillna('') != '').sum())} từ danh sách lớp, thêm {found['student_id'].nunique()} từ phiếu chấm chéo); "
+              f"các em còn lại dùng mãSV@hus.edu.vn")
+        email_table(cfg, roster, found)
         # cập nhật danh sách lớp cho trang phản hồi và lấy các phản hồi các em đã gửi trên trang
         try:
             r = feedback.webapp_call(ff["sheet_webapp"], {"token": ff.get("sheet_token", ""),
-                                                          "roster": feedback.roster_rows(students)})
+                                                          "roster": feedback.roster_rows(roster)})
             reps.append(feedback.web_replies(r))
             print(f"Trang phản hồi: danh sách lớp {r.get('roster')} sinh viên, {len(reps[-1])} phản hồi đã gửi trên trang")
         except Exception as e:

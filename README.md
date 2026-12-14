@@ -117,8 +117,10 @@ Form chấm chéo ──> Sheet phiếu ──> grade.py peer ──> bảng t�
                                    web app ── trang phản hồi (đăng nhập bằng mã email) ──┘
 ```
 
-- **Danh tính lấy từ danh sách lớp:** thêm cột **`Email`** vào sheet `DS Sinhviên`; em đăng nhập bằng đúng email đó (mọi
-  miền, kể cả Gmail). Chưa có cột Email thì em dùng `mãSV@hus.edu.vn`. Chưa đăng nhập thì không xem và không gửi được gì.
+- **Danh tính lấy từ danh sách lớp:** cột **`Email`** trong sheet `DS Sinhviên` (mọi miền, kể cả Gmail; nhiều email cách
+  nhau bởi `;`). Công cụ tự thêm email Google của người nộp phiếu chấm chéo, ghép theo mã SV em ghi trên phiếu (bỏ email
+  gắn với hơn một mã SV); danh sách đầy đủ ghi ra `output/email_sinh_vien.xlsx` để cô xem và dán vào `DS Sinhviên`.
+  Em chưa có email nào thì dùng `mãSV@hus.edu.vn`. Chưa đăng nhập thì không xem và không gửi được gì.
 - Mã có hiệu lực 10 phút, sai 5 lần phải xin mã mới, mỗi email chờ 1 phút giữa hai lần gửi mã. Thư gửi từ tài khoản triển
   khai web app (giới hạn của Google Workspace khoảng 1500 thư/ngày; công cụ dừng ở 1200).
 - **Người trả lời** lấy từ email đã đăng nhập, không phải tự khai. Chỉ thành viên nhóm được nhận xét mới thấy nút Trả lời;

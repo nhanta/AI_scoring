@@ -295,8 +295,41 @@ def webapp_call(webapp_url: str, payload: dict, timeout: int = 180) -> dict:
         raise RuntimeError("Web app không trả về JSON (kiểm tra quyền truy cập: Bất kỳ ai, và mã bí mật sheet_token)")
 
 
+def peer_emails(raw: pd.DataFrame, cols: dict, students: pd.DataFrame) -> pd.DataFrame:
+    """Email Google của người nộp phiếu chấm chéo, ghép theo mã SV em tự ghi trên phiếu.
+
+    Chỉ lấy email gắn với đúng một mã SV có trong danh sách; bỏ email mãSV@hus.edu.vn (trang đã tự nhận).
+    Trả về student_id, email, n (số phiếu)."""
+    from .util import student_id
+
+    if not cols.get("email") or not cols.get("rid"):
+        return pd.DataFrame(columns=["student_id", "email", "n"])
+    ids = set(students["student_id"])
+    d = pd.DataFrame({"student_id": raw[cols["rid"]].map(student_id),
+                      "email": raw[cols["email"]].fillna("").astype(str).str.strip().str.lower()})
+    d = d[d["student_id"].isin(ids) & d["email"].str.contains("@")]
+    d = d[d["email"] != d["student_id"] + "@hus.edu.vn"]
+    one = d.groupby("email")["student_id"].nunique()
+    d = d[d["email"].isin(one[one == 1].index)]
+    return d.groupby(["student_id", "email"]).size().rename("n").reset_index()
+
+
+def add_emails(students: pd.DataFrame, found: pd.DataFrame) -> pd.DataFrame:
+    """Gộp email tìm được vào cột email (cách nhau bởi ';'), giữ email đã có trong danh sách lớp."""
+    out = students.copy()
+    if "email" not in out:
+        out["email"] = ""
+    taken = {e for v in out["email"].fillna("") for e in str(v).split(";") if e}
+    extra = found[~found["email"].isin(taken)].groupby("student_id")["email"].agg(list)
+    out["email"] = [";".join([e for e in str(v or "").split(";") if e] + extra.get(sid, []))
+                    for sid, v in zip(out["student_id"], out["email"])]
+    return out
+
+
 def roster_rows(students: pd.DataFrame) -> list[list[str]]:
-    """Danh sách lớp gửi lên file nội bộ của web app (để biết người đăng nhập là ai, thuộc nhóm nào)."""
+    """Danh sách lớp gửi lên file nội bộ của web app (để biết người đăng nhập là ai, thuộc nhóm nào).
+
+    Cột email có thể chứa nhiều email, cách nhau bởi ';'."""
     em = students["email"] if "email" in students else pd.Series([""] * len(students), index=students.index)
     return [[str(a), str(b), str(c), "" if pd.isna(d) else str(d)]
             for a, b, c, d in zip(students["student_id"], students["name"], students["group_id"], em)]

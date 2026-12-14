@@ -78,7 +78,7 @@ function timEm_(email) {
   if (!email) return null;
   const local = email.split('@')[0], hus = /@hus\.edu\.vn$/.test(email);
   const ds = bangDuLieu_(kho_().getSheetByName('DS'));
-  const r = ds.filter(function (x) { return String(x[3]).trim().toLowerCase() === email; })[0] ||
+  const r = ds.filter(function (x) { return String(x[3]).toLowerCase().split(/[;,\s]+/).indexOf(email) >= 0; })[0] ||
             (hus ? ds.filter(function (x) { return String(x[0]) === local; })[0] : null);
   return r ? { email: email, mssv: String(r[0]), ten: String(r[1]), nhom: String(r[2]) } : null;
 }
