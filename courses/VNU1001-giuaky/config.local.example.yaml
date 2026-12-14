@@ -1,0 +1,9 @@
+# Mẫu: chép thành config.local.yaml rồi điền link thật (file đó không đưa lên git).
+registry:
+  source: ''
+peer:
+  source: ''
+feedback_form:
+  prefill_url: ''
+  sheet_webapp: ''
+  source: ''

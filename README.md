@@ -1,0 +1,179 @@
+# AI_scoring – Chấm bài theo rubric, tổng hợp chấm chéo và phản hồi nhận xét
+
+Công cụ cho học phần **VNU1001** (bài tập nhóm giữa kỳ, video YouTube). Gồm bốn phần:
+
+1. **AI chấm theo rubric.** Gemini xem và nghe video, đọc báo cáo quá trình (PDF/DOCX trên Drive), rồi chấm theo đúng
+   rubric của đề: Nội dung 3, Thuyết trình 2, Sản phẩm video 3, Báo cáo 2, tổng 10. AI chấm **từng khía cạnh** của tiêu
+   chí, mỗi khía cạnh có mức, câu rubric khớp, việc nhóm đã làm, dẫn chứng kèm mốc thời gian, và còn thiếu gì để lên mức trên.
+2. **Tổng hợp chấm chéo theo SOP_01.** Làm sạch phiếu Google Form, rồi tính G_self, G_peer (cắt tỉa), σ, G_final,
+   điểm cá nhân P_i (theo bảng tự đánh giá trong báo cáo), thưởng P_qty, P_qual và P_final.
+3. **Nhận xét và phản hồi.** Nhận xét được lọc và che tên, rồi đưa lên trang tra cứu và bảng tổng hợp cho lớp. Các nhóm
+   trả lời từng nhận xét qua Google Form; phản hồi được kiểm tra và đưa ngược lên bảng.
+4. **Đối chiếu** điểm AI với điểm chấm chéo: độ lệch, danh sách nhóm cần xem lại.
+
+**Điểm AI chỉ để tham khảo và đối chiếu; giảng viên là người chốt điểm.**
+
+## Cài đặt (một lần)
+
+```powershell
+pip install -r requirements.txt
+```
+
+- Cần thêm `ffmpeg` (chỉ dùng cho video nộp qua Drive).
+- Lấy **Gemini API key** tại <https://aistudio.google.com/apikey>, chép `.env.example` thành `.env` rồi điền key.
+- Chép `courses/VNU1001-giuaky/config.local.example.yaml` thành `config.local.yaml` (cùng thư mục) rồi điền link thật
+  (xem mục [Dữ liệu riêng tư](#dữ-liệu-riêng-tư-không-đưa-lên-git)).
+
+Trên Windows, đặt `PYTHONIOENCODING=utf-8` trước khi chạy để in được tiếng Việt:
+
+```powershell
+$env:PYTHONIOENCODING="utf-8"
+```
+
+## Sử dụng
+
+```powershell
+python grade.py courses/VNU1001-giuaky check          # kiểm tra danh sách, đo thời lượng video (miễn phí)
+python grade.py courses/VNU1001-giuaky ai --limit 3   # chấm thử 3 nhóm, xem kết quả rồi mới chấm hết
+python grade.py courses/VNU1001-giuaky ai             # chấm tất cả nhóm
+python grade.py courses/VNU1001-giuaky peer           # tổng hợp chấm chéo + nhận xét + phản hồi, cập nhật Google Sheet cho lớp
+python grade.py courses/VNU1001-giuaky report         # xuất lại Excel + dashboard
+python grade.py courses/VNU1001-giuaky all            # check -> ai -> peer -> report
+```
+
+Bài đã chấm được lưu trong `cache/`. Chạy lại **không tốn tiền**: chỉ những bài mới, bài đổi link, bài có báo cáo thay
+đổi, hoặc khi đổi rubric/prompt thì mới chấm lại.
+
+### Kết quả (thư mục `output/`, không lên git)
+
+| File | Dành cho | Nội dung |
+|---|---|---|
+| `ket_qua_cham.xlsx` | Giảng viên | Điểm AI, chi tiết từng khía cạnh, chấm chéo theo SOP, điểm cá nhân, phản hồi và các log loại phiếu. **Có tên, mã SV.** |
+| `dashboard.html` | Giảng viên | Biểu đồ, bảng đối chiếu AI và chấm chéo, chi tiết từng nhóm. Mở bằng trình duyệt. |
+| `tra_cuu_nhan_xet.html` | Sinh viên | Nhập mã nhóm để xem nhận xét; mỗi nhận xét có nút Phản hồi. Đã che tên, mã SV. |
+| `bang_tong_hop_nhan_xet.xlsx` | Sinh viên | Bảng tổng hợp nhận xét và phản hồi theo mẫu `ProjectComments`. Cũng được đẩy lên Google Sheet. |
+| `nhan_xet_theo_nhom.xlsx` | Sinh viên | Nhận xét xếp theo nhóm, có cột phản hồi. |
+
+## Chi phí AI
+
+Một video 6 phút ở độ phân giải thấp tốn khoảng 36.000 token đầu vào. Với 117 nhóm, `gemini-3.8-flash` (mặc định) tốn
+khoảng **5 USD** cho một lần chấm; phần ghi nhận theo từng khía cạnh làm câu trả lời dài hơn nên có thể nhỉnh hơn.
+Đặt `runs: 3` trong `config.yaml` để chấm 3 lần lấy trung vị (ổn định hơn, tốn gấp 3).
+
+Gói miễn phí của Gemini chỉ có **20 lượt mỗi ngày cho mỗi model**, không đủ cho cả lớp: cần bật thanh toán cho key.
+
+## Cách chấm theo rubric
+
+- `rubric.yaml` chép **nguyên văn** từ file "Yêu cầu và Rubric" của đề. Các ý của Mức 1–4 được xếp vào từng khía cạnh
+  của tiêu chí (ví dụ Nội dung: Nghiên cứu ý tưởng, Phân tích ứng dụng, Tính thực tiễn).
+- Với mỗi khía cạnh, AI phải: mô tả nhóm đã làm gì, đưa dẫn chứng có mốc thời gian, so với câu mô tả của cả 4 mức rồi chép
+  câu khớp, và nói rõ còn thiếu gì để lên mức trên.
+- **Mức tiêu chí do code tính** (trung vị mức các khía cạnh), điểm được ép vào dải của mức theo % điểm tối đa
+  (Mức 1: 0–40%, Mức 2: 41–60%, Mức 3: 61–80%, Mức 4: 81–100%; ví dụ Nội dung Mức 4 = 2,5–3).
+- **Điểm tổng = cộng điểm các tiêu chí** (mục V của đề), xếp loại theo bảng của đề (Xuất sắc 8,1–10; Tốt 6,1–8;
+  Trung bình 4,1–6; Yếu dưới 4). Thiếu báo cáo: tiêu chí Báo cáo Mức 1, 0 điểm. Báo cáo không bị trừ điểm vì số trang.
+- **Thời lượng video do máy đo** (yt-dlp/ffprobe), không để AI đoán; cũng dùng để kiểm tra thời lượng khai trên phiếu chấm chéo.
+- `temperature = 0`. Bài không chấm được (link thư mục Drive, video riêng tư) hoặc bất thường được đánh dấu để giảng viên xem.
+- Phiếu chấm chéo dùng thang 30/20/30/20, tức điểm rubric × 10.
+
+## Tổng hợp chấm chéo (SOP_01)
+
+- Chạy trên phiếu kỳ trước (2.055 phiếu), bộ lọc giữ 1.872 phiếu hợp lệ, **98,2% trùng với bản giảng viên làm sạch tay**.
+- Bộ lọc tự sửa lỗi gõ mã nhóm khi loại phiếu đã chỉ rõ nhóm đúng (gõ nhầm lớp, "Nhóm 6 lớp A07", "0906", "9.2"...).
+  Dòng được sửa ghi ở cột `Target_Repaired` trong sheet `Clean_Data`.
+- **Thưởng chấm chéo tính cả phiếu tự chấm** (loại 1, 2, 3 hợp lệ): đủ 3 phiếu mới được thưởng; từ phiếu thứ 4, mỗi phiếu
+  +0,1, tối đa 0,5. Muốn chỉ tính phiếu chấm nhóm khác thì đặt `count_self_review: false`.
+- **Điểm cá nhân:** AI chép bảng tự đánh giá mức đóng góp ở cuối báo cáo, khớp từng SV theo mã SV (không có thì theo họ tên).
+  S_i = điểm đánh giá trung bình (thang 10; nếu nhóm ghi % thì quy về thang 10), P_i = G_final + (S_i − S̄)·K.
+  Nhóm không có bảng hoặc đánh giá ngang nhau thì cả nhóm cùng điểm. Bảng chép được ở sheet `Tu_danh_gia`.
+
+Chạy lại trên dữ liệu kỳ trước (danh sách SV nằm ngay trong file phiếu), kết quả ra `output/ky_truoc/`:
+
+```powershell
+python grade.py courses/VNU1001-giuaky peer --peer-source "docs/2. Phiếu chấm Bài tập nhóm giữa kì (Responses) - Clean Data.xlsx" --peer-sheet "Form Responses 1" --peer-students-sheet "UET.All-Sinhvien" --out output/ky_truoc
+```
+
+## Nhận xét và phản hồi của các nhóm
+
+### Lọc nhận xét
+
+Bỏ ý kiến trống, chỉ khen chung chung ("tốt", "rất hay", "bài làm xuất sắc") và câu lặp lại. Lọc theo nghĩa chứ không
+theo độ dài: câu ngắn mà cụ thể như "phụ đề rõ ràng" vẫn được giữ. Họ tên, mã SV, email xuất hiện trong nội dung được thay
+bằng "(tên)", "(mã SV)", "(email)". Sheet `Nhan_xet_theo_nhom` (file của giảng viên) có cột `Ly_do_an` để rà lại.
+
+### Luồng phản hồi
+
+```
+Form chấm chéo ──> Sheet phiếu ──┐
+                                 ├──> grade.py peer ──> trang tra cứu + bảng tổng hợp (Google Sheet cho lớp)
+Form phản hồi ──> Sheet trả lời ─┘                          │
+      ^                                                     │ nút Trả lời/Phản hồi mở form,
+      └─────────────────────────────────────────────────────┘ điền sẵn mã nhận xét + mã nhóm
+```
+
+- Mỗi nhận xét có **mã** (ví dụ `A5.01-2738e`), giữ nguyên qua các lần chạy và không suy ngược ra người chấm.
+- Nhóm chọn: đồng ý / đồng ý một phần / chưa đồng ý / cần trao đổi thêm, rồi viết lý do.
+- Form thu **email trường đã xác minh**. Công cụ chỉ nhận phản hồi của thành viên đúng nhóm được nhận xét (nhận ra qua email
+  trong danh sách, hoặc mã SV trong email dạng `mãSV@hus.edu.vn`). Gửi lại nhiều lần thì lấy bản mới nhất.
+- Phản hồi hợp lệ hiện dưới nhận xét trên trang tra cứu và trong bảng tổng hợp (cột Phản hồi của nhóm, Người phản hồi,
+  Mã SV phản hồi). Mọi lượt gửi, kể cả bị loại và lý do, ghi ở sheet `Phan_hoi_nhan_xet` của `ket_qua_cham.xlsx`.
+- **Không tự cập nhật theo thời gian thực:** chạy `grade.py … peer` mỗi khi muốn cập nhật.
+
+### Bảng tổng hợp cho lớp (mẫu `ProjectComments`)
+
+Cột: Timestamp · Nhóm được chấm · Nhận xét thêm · **Phản hồi của nhóm · Người phản hồi · Mã SV phản hồi · Ghi chú**
+(tô cam nhạt) · Mã nhận xét · Trả lời (link mở form điền sẵn). Các em chỉ cần quyền xem.
+
+Nếu `feedback_form.sheet_webapp` có giá trị, mỗi lần chạy `peer` công cụ tự ghi bảng lên Google Sheet qua web app,
+**giữ nguyên cột Ghi chú** giảng viên đã gõ (khớp theo mã nhận xét).
+
+### Thiết lập Google (một lần)
+
+Làm trong tài khoản Google sẽ giữ form và bảng:
+
+1. **Form phản hồi:** <https://script.google.com> > Dự án mới > dán `tools/tao_form_phan_hoi.gs` > chạy `taoFormPhanHoi`,
+   cấp quyền. Nhật ký thực thi in ra **link điền sẵn** (`feedback_form.prefill_url`) và **file câu trả lời**
+   (`feedback_form.source`). Mở quyền xem bằng link cho file câu trả lời để công cụ đọc được.
+2. **Bảng tổng hợp:** trong dự án Apps Script, dán `tools/bang_tong_hop.gs`, chạy `taoBangThu` một lần để tạo Sheet, rồi
+   Triển khai > Tùy chọn triển khai mới > Ứng dụng web (Thực thi: Tôi; Truy cập: Bất kỳ ai). Dán URL web app vào
+   `feedback_form.sheet_webapp`. Mở quyền xem bằng link cho Sheet rồi gửi link cho lớp.
+3. Ghi các link vào `config.local.yaml`.
+
+Muốn tắt web app: Apps Script > Triển khai > Quản lý tùy chọn triển khai > Lưu trữ.
+
+## Dữ liệu riêng tư (không đưa lên git)
+
+`.gitignore` đã loại các thứ sau, **đừng ép thêm vào git**:
+
+| Đường dẫn | Lý do |
+|---|---|
+| `.env` | Gemini API key |
+| `courses/*/config.local.yaml` | Link Sheet dữ liệu SV (ai có link đều xem được), URL web app (ai có URL ghi được bảng) |
+| `courses/*/docs/` | Danh sách SV, phiếu chấm, tài liệu của giảng viên |
+| `courses/*/output/`, `courses/*/cache/` | Kết quả có tên, mã SV, email |
+
+`config.yaml` chỉ chứa tham số chung; các giá trị trong `config.local.yaml` ghi đè lên nó. Mẫu ở `config.local.example.yaml`.
+
+Trước khi đẩy lên git, kiểm tra nhanh:
+
+```powershell
+git status --ignored
+```
+
+## Cấu trúc
+
+```
+grade.py                         lệnh chạy
+scoring/                         mã nguồn: registry, media, ai_grader, peer, feedback, compare, export, dashboard, util
+tools/
+  tao_form_phan_hoi.gs           Apps Script tạo Google Form phản hồi nhận xét
+  bang_tong_hop.gs               Apps Script (web app) ghi bảng tổng hợp lên Google Sheet
+courses/VNU1001-giuaky/
+  config.yaml                    model, tham số SOP (λ, trọng số, ngưỡng...), cấu hình form
+  config.local.example.yaml      mẫu link riêng tư -> chép thành config.local.yaml
+  rubric.yaml                    rubric (đổi rubric thì bài sẽ được chấm lại)
+  docs/  cache/  output/         dữ liệu và kết quả, chỉ để trên máy
+```
+
+Muốn dùng cho một bài video khác: sao chép thư mục `courses/VNU1001-giuaky`, sửa `config.yaml`, `rubric.yaml` và tạo
+`config.local.yaml` mới.

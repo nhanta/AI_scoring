@@ -1,0 +1,45 @@
+# Cấu hình chấm bài tập nhóm giữa kỳ VNU1001 (video YouTube)
+# Đường dẫn tương đối tính từ thư mục chứa file này.
+
+course: "VNU1001 – Nhập môn Công nghệ số và ứng dụng AI"
+assignment: "Bài tập nhóm giữa kỳ – video thuyết trình"
+rubric: rubric.yaml
+
+# Danh sách nhóm + sinh viên kỳ này (Google Sheet công khai, hoặc file .xlsx)
+registry:
+  source: ""   # đặt trong config.local.yaml
+  groups_sheet: "DS Nhóm"
+  students_sheet: "DS Sinhviên"
+
+# Chấm tự động bằng Gemini (cần biến môi trường GEMINI_API_KEY)
+ai:
+  model: "gemini-3.8-flash"     # rẻ hơn: gemini-3.5-flash-lite
+  media_resolution: low          # low ~100 token/giây video -> ~0,03 USD/video
+  fps: 1                         # số khung hình/giây AI xem
+  runs: 1                        # >1: chấm nhiều lần lấy trung vị (chính xác hơn, tốn hơn)
+  workers: 4                     # số bài chấm song song
+  grade_report: true             # đọc cả báo cáo quá trình (PDF/DOCX trên Drive)
+
+# Dữ liệu chấm chéo (Google Form responses): link Google Sheet hoặc file .xlsx
+peer:
+  source: ""   # phiếu chấm chéo kỳ này, hạn chấm 16/12/2026
+  sheet: "Form Responses 1"
+  columns: {}                    # để trống = tự nhận diện; có thể ghi đè, vd. target: "Mã của nhóm được đánh giá"
+  duration_tolerance_s: 30       # lệch thời lượng khai báo so với thực tế quá mức này -> loại phiếu
+  self_weight: 0.2               # G_base = 0.8*G_peer + 0.2*G_self
+  lambda: 1.0                    # G_final = G_base - lambda*sigma
+  trim_if_more_than: 3           # >3 phiếu chéo thì bỏ 1 min + 1 max
+  min_reviews: 3                 # số phiếu hợp lệ bắt buộc trước khi tính thưởng
+  count_self_review: true        # true: phiếu tự chấm (loại 1) cũng được tính vào số phiếu; false: chỉ tính phiếu chấm nhóm khác (đúng chữ SOP)
+  qual_ai: false                 # true: dùng AI chấm chất lượng nhận xét (P_qual) theo rubric SOP 3.4.2
+  self_evaluation: ""            # file/link bảng tự đánh giá nội bộ (Group_ID, Student_ID, Self_Score) nếu có
+
+# Phản hồi nhận xét của các nhóm (Google Form tạo bằng tools/tao_form_phan_hoi.gs, câu trả lời nằm trong file phiếu chấm chéo)
+feedback_form:
+  prefill_url: ""                # "Link điền sẵn" script in ra (có chữ MA_NHAN_XET và MA_NHOM); trống = trang tra cứu chưa có nút Phản hồi
+  sheet_webapp: ""               # URL web app (tools/bang_tong_hop.gs): mỗi lần chạy tự đẩy bảng tổng hợp lên Google Sheet cho lớp; không chia sẻ URL này
+  responses_sheet: ""            # tên sheet câu trả lời (mặc định script đặt Phan_hoi_nhan_xet); trống = tự tìm sheet có cột "Mã nhận xét"
+  source: ""   # file câu trả lời của form phản hồi: đặt trong config.local.yaml
+
+output_dir: output
+cache_dir: cache

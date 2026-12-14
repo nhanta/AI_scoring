@@ -1,0 +1,280 @@
+# Rubric bài tập nhóm giữa kỳ VNU1001, chép NGUYÊN VĂN từ
+# docs/VNU1001 - Bai tap nhom giua ky - Yeu cau va Rubric.docx (bảng tỉ trọng, bảng xếp loại, bảng rubric).
+#
+# points: điểm tối đa của tiêu chí theo rubric (tổng 10).  max: điểm tối đa trên phiếu chấm chéo (= points × 10, tổng 100).
+# Mức của từng tiêu chí theo tỉ lệ so với điểm tối đa:  Mức 1: 0–40%  Mức 2: 41–60%  Mức 3: 61–80%  Mức 4: 81–100%
+# matrix: các ý của từng mức xếp theo khía cạnh (nguyên văn, mỗi ý của rubric có mặt ít nhất một lần).
+# overall: xếp loại theo TỔNG điểm thang 10 (Mức 4: 8.1–10.0 ...).
+
+task: 'Video thuyết trình nhóm (5–7 phút) về ứng dụng AI và công nghệ số trong một lĩnh vực chuyên ngành.
+
+  Nội dung yêu cầu: giới thiệu nhóm và lĩnh vực; 2–3 ứng dụng nổi bật của AI/công nghệ số, tập trung
+
+  vấn đề thực tế tại Việt Nam; mô tả cách dùng công cụ AI cùng các prompt đã dùng; phân tích lợi ích
+
+  và thách thức; kết luận và định hướng tương lai. Thẩm mỹ: hình ảnh, video, đồ họa, hiệu ứng chuyển
+
+  cảnh, infographic/biểu đồ, nên có phụ đề, âm thanh rõ không tạp âm. Tất cả thành viên tham gia.
+
+  Kèm báo cáo quá trình theo mẫu của giảng viên: quá trình làm việc, phân công từng thành viên, công cụ đã dùng,
+
+  khó khăn gặp phải; cuối báo cáo có bảng nhóm tự đánh giá mức độ đóng góp của từng thành viên.
+
+  '
+levels:
+  1:
+  - 0.0
+  - 0.4
+  2:
+  - 0.41
+  - 0.6
+  3:
+  - 0.61
+  - 0.8
+  4:
+  - 0.81
+  - 1.0
+total_points: 10.0
+overall:
+- level: 1
+  label: Yếu
+  range: Dưới 4.0
+  description: Ý tưởng sơ sài, sao chép hoặc không liên quan đến chuyên ngành đã chọn. Nội dung thiếu kiến thức nền tảng về AI và công nghệ số. Phong thái thiếu tự tin, lúng túng khi trình bày. Video có
+    chất lượng kém, thiếu tính thẩm mỹ và không có phụ đề. Báo cáo thiếu hoặc không đầy đủ thông tin.
+- level: 2
+  label: Trung bình
+  range: 4.1 - 6
+  description: Nêu được các ứng dụng cơ bản của AI trong lĩnh vực chuyên ngành. Có phân tích nhưng chưa sâu sắc, ý tưởng chưa mới. Phong thái còn rụt rè nhưng đã thể hiện sự chuẩn bị. Giọng nói rõ ràng
+    và đảm bảo được 80% thời lượng yêu cầu. Video có hình ảnh và âm thanh chấp nhận được, có phụ đề nhưng còn một vài lỗi nhỏ. Báo cáo còn sơ sài nhưng có đề cập đến phân công nhiệm vụ.
+- level: 3
+  label: Tốt
+  range: 6.1 - 8
+  description: Trình bày được 2-3 ứng dụng của AI và công nghệ số một cách logic. Phân tích được lợi ích và thách thức một cách rõ ràng với ví dụ cụ thể. Phong thái tự tin, thuyết trình mạch lạc và đảm
+    bảo thời lượng video từ 5 đến 7 phút. Video có chất lượng tốt, thiết kế chuyên nghiệp và phụ đề rõ ràng, chính xác. Báo cáo chi tiết, có cấu trúc logic và phân công nhiệm vụ cụ thể.
+- level: 4
+  label: Xuất sắc
+  range: 8.1 - 10.0
+  description: Trình bày nội dung toàn diện, sâu sắc với các ý tưởng đột phá, sáng tạo. Kỹ năng thuyết trình chuyên nghiệp, tự tin và lôi cuốn người xem. Sản phẩm video có chất lượng hình ảnh, âm thanh
+    tuyệt vời, thiết kế độc đáo và các yếu tố đồ họa được sử dụng tinh tế. Báo cáo quá trình chuyên nghiệp, có tính phản biện cao, ghi lại toàn bộ quá trình làm việc một cách khoa học.
+criteria:
+- key: content
+  name: Nội dung
+  points: 3.0
+  max: 30
+  source: video
+  focus: Tính chính xác của thông tin, sự sâu sắc trong phân tích, tính mới lạ và sáng tạo của ý tưởng
+  aspects: Nghiên cứu ý tưởng; Phân tích ứng dụng; Tính thực tiễn
+  levels:
+    1:
+    - Ý tưởng sơ sài, sao chép hoặc không liên quan đến chuyên ngành đã chọn.
+    - Nội dung trình bày thiếu kiến thức nền tảng về AI và công nghệ số.
+    - Không có phân tích sâu sắc về lợi ích, thách thức, hoặc không đưa ra định hướng tương lai.
+    2:
+    - Nêu được các ứng dụng cơ bản của AI trong lĩnh vực chuyên ngành.
+    - Có phân tích nhưng chưa sâu, ví dụ chưa rõ ràng.
+    - Ý tưởng có liên quan nhưng không mới hoặc chưa có tính thực tiễn cao.
+    - Kiến thức chủ yếu lấy từ giáo trình, thiếu sự tham khảo từ nguồn bên ngoài.
+    3:
+    - Trình bày được 2-3 ứng dụng của AI và công nghệ số một cách logic, có liên kết với kiến thức đã học.
+    - Phân tích được lợi ích và thách thức một cách rõ ràng, có ví dụ minh họa cụ thể, chính xác.
+    - Ý tưởng có tính mới và có thể áp dụng được vào thực tế.
+    4:
+    - Trình bày nội dung một cách toàn diện, hiểu sâu về 2-3 ứng dụng tiêu biểu của AI trong lĩnh vực đã chọn.
+    - Phân tích rõ ràng, đưa ra các luận điểm thuyết phục về lợi ích, thách thức và có cái nhìn thực tế về xu hướng phát triển.
+    - Ý tưởng có tính sáng tạo phù hợp, khả thi và được minh họa bằng các ví dụ hoặc dữ liệu cụ thể đã tìm hiểu
+  matrix:
+    Nghiên cứu ý tưởng:
+      1:
+      - Ý tưởng sơ sài, sao chép hoặc không liên quan đến chuyên ngành đã chọn.
+      - Nội dung trình bày thiếu kiến thức nền tảng về AI và công nghệ số.
+      2:
+      - Nêu được các ứng dụng cơ bản của AI trong lĩnh vực chuyên ngành.
+      - Kiến thức chủ yếu lấy từ giáo trình, thiếu sự tham khảo từ nguồn bên ngoài.
+      3:
+      - Trình bày được 2-3 ứng dụng của AI và công nghệ số một cách logic, có liên kết với kiến thức đã học.
+      4:
+      - Trình bày nội dung một cách toàn diện, hiểu sâu về 2-3 ứng dụng tiêu biểu của AI trong lĩnh vực đã chọn.
+    Phân tích ứng dụng:
+      1:
+      - Không có phân tích sâu sắc về lợi ích, thách thức, hoặc không đưa ra định hướng tương lai.
+      2:
+      - Có phân tích nhưng chưa sâu, ví dụ chưa rõ ràng.
+      3:
+      - Phân tích được lợi ích và thách thức một cách rõ ràng, có ví dụ minh họa cụ thể, chính xác.
+      4:
+      - Phân tích rõ ràng, đưa ra các luận điểm thuyết phục về lợi ích, thách thức và có cái nhìn thực tế về xu hướng phát triển.
+    Tính thực tiễn:
+      1:
+      - Ý tưởng sơ sài, sao chép hoặc không liên quan đến chuyên ngành đã chọn.
+      2:
+      - Ý tưởng có liên quan nhưng không mới hoặc chưa có tính thực tiễn cao.
+      3:
+      - Ý tưởng có tính mới và có thể áp dụng được vào thực tế.
+      4:
+      - Ý tưởng có tính sáng tạo phù hợp, khả thi và được minh họa bằng các ví dụ hoặc dữ liệu cụ thể đã tìm hiểu
+- key: presentation
+  name: Kỹ năng thuyết trình
+  points: 2.0
+  max: 20
+  source: video
+  focus: Khả năng trình bày trôi chảy, rõ ràng, phong thái tự tin, và cách truyền đạt thông điệp hiệu quả của mỗi thành viên
+  aspects: Phong thái; Giọng nói và ngôn ngữ; Thời lượng
+  levels:
+    1:
+    - Phong thái thiếu tự tin, lúng túng khi trình bày.
+    - Giọng nói nhỏ, phát âm không rõ ràng, sử dụng ngôn ngữ thiếu chuyên nghiệp.
+    - Bài thuyết trình vượt quá hoặc không đạt đến 50% thời lượng yêu cầu.
+    2:
+    - Phong thái còn rụt rè, nhưng đã thể hiện được sự chuẩn bị.
+    - Giọng nói rõ ràng, nhưng còn ngắt quãng hoặc thiếu nhấn mạnh.
+    - Ngôn ngữ phù hợp nhưng chưa thực sự chuyên nghiệp và trôi chảy.
+    - Đảm bảo được 80% thời lượng yêu cầu (4-5 phút hoặc 7-8 phút).
+    3:
+    - Phong thái tự tin, tương tác tốt với camera và đồng đội.
+    - Giọng nói to, rõ, thuyết trình mạch lạc, trôi chảy, có nhấn nhá.
+    - Ngôn ngữ chuyên nghiệp, dễ hiểu, phù hợp với nội dung trình bày.
+    - Đảm bảo thời lượng video từ 5 đến 7 phút.
+    4:
+    - Phong thái tự tin, chuyên nghiệp và có sức thu hút người xem.
+    - Giọng nói rõ ràng, truyền cảm, cách diễn đạt lôi cuốn, ngôn ngữ sử dụng chính xác, phù hợp với môi trường đại học.
+    - Đảm bảo thời lượng video chính xác theo yêu cầu từ 5 đến 7 phút
+  matrix:
+    Phong thái:
+      1:
+      - Phong thái thiếu tự tin, lúng túng khi trình bày.
+      2:
+      - Phong thái còn rụt rè, nhưng đã thể hiện được sự chuẩn bị.
+      3:
+      - Phong thái tự tin, tương tác tốt với camera và đồng đội.
+      4:
+      - Phong thái tự tin, chuyên nghiệp và có sức thu hút người xem.
+    Giọng nói và ngôn ngữ:
+      1:
+      - Giọng nói nhỏ, phát âm không rõ ràng, sử dụng ngôn ngữ thiếu chuyên nghiệp.
+      2:
+      - Giọng nói rõ ràng, nhưng còn ngắt quãng hoặc thiếu nhấn mạnh.
+      - Ngôn ngữ phù hợp nhưng chưa thực sự chuyên nghiệp và trôi chảy.
+      3:
+      - Giọng nói to, rõ, thuyết trình mạch lạc, trôi chảy, có nhấn nhá.
+      - Ngôn ngữ chuyên nghiệp, dễ hiểu, phù hợp với nội dung trình bày.
+      4:
+      - Giọng nói rõ ràng, truyền cảm, cách diễn đạt lôi cuốn, ngôn ngữ sử dụng chính xác, phù hợp với môi trường đại học.
+    Thời lượng:
+      1:
+      - Bài thuyết trình vượt quá hoặc không đạt đến 50% thời lượng yêu cầu.
+      2:
+      - Đảm bảo được 80% thời lượng yêu cầu (4-5 phút hoặc 7-8 phút).
+      3:
+      - Đảm bảo thời lượng video từ 5 đến 7 phút.
+      4:
+      - Đảm bảo thời lượng video chính xác theo yêu cầu từ 5 đến 7 phút
+- key: video
+  name: Sản phẩm video
+  points: 3.0
+  max: 30
+  source: video
+  focus: Chất lượng hình ảnh và âm thanh, tính thẩm mỹ, sự sáng tạo trong thiết kế và biên tập
+  aspects: 'Chất lượng: Chất lượng kỹ thuật; Tính thẩm mỹ và sáng tạo; Phụ đề và hiệu ứng'
+  levels:
+    1:
+    - Video có chất lượng hình ảnh và âm thanh kém (mờ, giật, nhiều tạp âm).
+    - Không có sự đầu tư vào thiết kế, thẩm mỹ (màu sắc, phông chữ thiếu nhất quán).
+    - Sử dụng phụ đề và hiệu ứng không phù hợp, gây mất tập trung.
+    2:
+    - Video có hình ảnh và âm thanh chấp nhận được, nhưng còn một số lỗi kỹ thuật nhỏ.
+    - Thiết kế video cơ bản, chưa thể hiện sự sáng tạo rõ rệt (sử dụng một mẫu chung).
+    - Có phụ đề nhưng còn lỗi chính tả, sai phông, màu chữ.
+    3:
+    - Video có chất lượng hình ảnh, âm thanh tốt, không có lỗi kỹ thuật.
+    - Thiết kế chuyên nghiệp, sử dụng màu sắc, phông chữ và bố cục hài hòa.
+    - Đồ họa thông tin và biểu đồ được sử dụng đúng chỗ, dễ hiểu.
+    - Phụ đề rõ ràng, chính xác, đồng bộ với nội dung thuyết trình.
+    4:
+    - Video có chất lượng hình ảnh, âm thanh tốt, rõ nét và đã được biên tập kỹ lưỡng.
+    - Thiết kế video có phong cách riêng, sáng tạo, thể hiện được sự đầu tư nghiêm túc của nhóm.
+    - Các yếu tố đồ họa, hiệu ứng và phụ đề được sử dụng hợp lý, giúp tăng trải nghiệm và mức độ dễ hiểu của nội dung
+  matrix:
+    Chất lượng kỹ thuật:
+      1:
+      - Video có chất lượng hình ảnh và âm thanh kém (mờ, giật, nhiều tạp âm).
+      2:
+      - Video có hình ảnh và âm thanh chấp nhận được, nhưng còn một số lỗi kỹ thuật nhỏ.
+      3:
+      - Video có chất lượng hình ảnh, âm thanh tốt, không có lỗi kỹ thuật.
+      4:
+      - Video có chất lượng hình ảnh, âm thanh tốt, rõ nét và đã được biên tập kỹ lưỡng.
+    Tính thẩm mỹ và sáng tạo:
+      1:
+      - Không có sự đầu tư vào thiết kế, thẩm mỹ (màu sắc, phông chữ thiếu nhất quán).
+      2:
+      - Thiết kế video cơ bản, chưa thể hiện sự sáng tạo rõ rệt (sử dụng một mẫu chung).
+      3:
+      - Thiết kế chuyên nghiệp, sử dụng màu sắc, phông chữ và bố cục hài hòa.
+      - Đồ họa thông tin và biểu đồ được sử dụng đúng chỗ, dễ hiểu.
+      4:
+      - Thiết kế video có phong cách riêng, sáng tạo, thể hiện được sự đầu tư nghiêm túc của nhóm.
+    Phụ đề và hiệu ứng:
+      1:
+      - Sử dụng phụ đề và hiệu ứng không phù hợp, gây mất tập trung.
+      2:
+      - Có phụ đề nhưng còn lỗi chính tả, sai phông, màu chữ.
+      3:
+      - Phụ đề rõ ràng, chính xác, đồng bộ với nội dung thuyết trình.
+      4:
+      - Các yếu tố đồ họa, hiệu ứng và phụ đề được sử dụng hợp lý, giúp tăng trải nghiệm và mức độ dễ hiểu của nội dung
+- key: report
+  name: Báo cáo quá trình
+  points: 2.0
+  max: 20
+  source: report
+  focus: Mức độ tham gia của các thành viên, sự minh bạch trong việc phân công nhiệm vụ, và khả năng giải quyết vấn đề
+  aspects: Kế hoạch và phân công; Công cụ sử dụng; Đánh giá
+  levels:
+    1:
+    - Báo cáo thiếu, không đầy đủ các thông tin cần thiết.
+    - Không có sự phân công nhiệm vụ rõ ràng trong nhóm.
+    - Không có đánh giá, phản ánh về quá trình làm việc nhóm.
+    2:
+    - Báo cáo còn sơ sài, thiếu tính hệ thống.
+    - Có phân công nhiệm vụ nhưng chưa cụ thể, rõ ràng.
+    - Đã liệt kê các công cụ sử dụng nhưng không mô tả lý do lựa chọn và hiệu quả của chúng.
+    3:
+    - 'Báo cáo chi tiết, có cấu trúc logic (bao gồm các mục: kế hoạch, phân công, công cụ, đánh giá).'
+    - Có sự phân công nhiệm vụ cụ thể, công bằng giữa các thành viên.
+    - Đã có phân tích về điểm mạnh, điểm yếu trong quá trình làm việc nhóm và các giải pháp khắc phục.
+    4:
+    - Báo cáo chuyên nghiệp, ghi lại toàn bộ quá trình làm việc một cách khoa học và có hệ thống.
+    - Phân công nhiệm vụ cụ thể, công bằng, có minh chứng rõ ràng về sự tham gia của từng thành viên.
+    - Phân tích được các kinh nghiệm rút ra từ quá trình làm việc nhóm và đề xuất hướng cải thiện cho các dự án sau.
+  matrix:
+    Kế hoạch và phân công:
+      1:
+      - Báo cáo thiếu, không đầy đủ các thông tin cần thiết.
+      - Không có sự phân công nhiệm vụ rõ ràng trong nhóm.
+      2:
+      - Báo cáo còn sơ sài, thiếu tính hệ thống.
+      - Có phân công nhiệm vụ nhưng chưa cụ thể, rõ ràng.
+      3:
+      - 'Báo cáo chi tiết, có cấu trúc logic (bao gồm các mục: kế hoạch, phân công, công cụ, đánh giá).'
+      - Có sự phân công nhiệm vụ cụ thể, công bằng giữa các thành viên.
+      4:
+      - Báo cáo chuyên nghiệp, ghi lại toàn bộ quá trình làm việc một cách khoa học và có hệ thống.
+      - Phân công nhiệm vụ cụ thể, công bằng, có minh chứng rõ ràng về sự tham gia của từng thành viên.
+    Công cụ sử dụng:
+      1:
+      - Báo cáo thiếu, không đầy đủ các thông tin cần thiết.
+      2:
+      - Đã liệt kê các công cụ sử dụng nhưng không mô tả lý do lựa chọn và hiệu quả của chúng.
+      3:
+      - 'Báo cáo chi tiết, có cấu trúc logic (bao gồm các mục: kế hoạch, phân công, công cụ, đánh giá).'
+      4:
+      - Báo cáo chuyên nghiệp, ghi lại toàn bộ quá trình làm việc một cách khoa học và có hệ thống.
+    Đánh giá:
+      1:
+      - Không có đánh giá, phản ánh về quá trình làm việc nhóm.
+      2:
+      - Báo cáo còn sơ sài, thiếu tính hệ thống.
+      3:
+      - Đã có phân tích về điểm mạnh, điểm yếu trong quá trình làm việc nhóm và các giải pháp khắc phục.
+      4:
+      - Phân tích được các kinh nghiệm rút ra từ quá trình làm việc nhóm và đề xuất hướng cải thiện cho các dự án sau.

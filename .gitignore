@@ -1,0 +1,9 @@
+.env
+courses/*/cache/
+__pycache__/
+
+# dữ liệu sinh viên và kết quả (có tên, mã SV, email) – chỉ để trên máy
+courses/*/config.local.yaml
+courses/*/output/
+courses/*/docs/
+.claude/
