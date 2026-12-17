@@ -176,6 +176,35 @@ def drive_video(url: str, dest_dir: Path) -> tuple[Path | None, dict]:
     return out, info
 
 
+def manual_video(gid: str, video_dir: Path) -> tuple[Path | None, dict]:
+    """Video cô tải tay cho nhóm (khi link là thư mục Drive hoặc không tải tự động được):
+    <video_dir>/tay/<mã nhóm>_480p.mp4 kèm <mã nhóm>.json. Có thì dùng thay cho link trong danh mục."""
+    import json
+
+    d = video_dir / "tay"
+    p, j = d / f"{gid}_480p.mp4", d / f"{gid}.json"
+    if p.exists() and j.exists():
+        return p, json.loads(j.read_text(encoding="utf-8"))
+    return None, {}
+
+
+def import_manual_video(src: Path, gid: str, video_dir: Path) -> tuple[Path, dict]:
+    """Nhận một file video tải tay cho nhóm gid: đo thời lượng, độ phân giải gốc, nén 480p vào <video_dir>/tay.
+    File gốc giữ nguyên."""
+    import json
+
+    d = video_dir / "tay"
+    d.mkdir(parents=True, exist_ok=True)
+    info = {"duration_s": local_duration(src), "height": local_height(src),
+            "size_mb": round(src.stat().st_size / 2**20, 1), "source": src.name}
+    out = d / f"{gid}_480p.mp4"
+    cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(src), "-vf", "scale=-2:'min(480,ih)'", "-r", "10",
+           "-c:v", "libx264", "-preset", "veryfast", "-crf", "30", "-c:a", "aac", "-b:a", "64k", "-ac", "1", str(out)]
+    subprocess.run(cmd, check=True, timeout=3600)
+    (d / f"{gid}.json").write_text(json.dumps(info, ensure_ascii=False), encoding="utf-8")
+    return out, info
+
+
 def office_text(path: Path) -> str:
     """Trích chữ từ .docx/.pptx (Gemini đọc PDF trực tiếp, còn Office thì gửi dạng chữ)."""
     if path.suffix == ".docx":

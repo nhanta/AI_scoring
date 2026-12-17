@@ -20,7 +20,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from .media import download_drive, drive_video, office_text, youtube_meta
+from .media import download_drive, drive_video, manual_video, office_text, youtube_meta
 from .registry import link_kind
 from .util import fmt_duration
 
@@ -184,10 +184,15 @@ class Grader:
 
         vm = types.VideoMetadata(fps=self.ai.get("fps", 1))
         kind = link_kind(group["video_url"])
+        mpath, minfo = manual_video(group["group_id"], self.dl / "video")
+        if mpath:
+            kind, path, info = "manual", mpath, minfo
+            meta["duration_s"], meta["height"] = info.get("duration_s"), info.get("height")
         if kind == "youtube" and meta.get("ok"):
             return types.Part(file_data=types.FileData(file_uri=meta["canonical_url"]), video_metadata=vm), None
-        if kind == "drive_file":
-            path, info = drive_video(group["video_url"], self.dl / "video")
+        if kind in ("drive_file", "manual"):
+            if kind == "drive_file":
+                path, info = drive_video(group["video_url"], self.dl / "video")
             if path and path.suffix in (".mp4", ".webm", ".dat", ".bin"):
                 meta["duration_s"] = info.get("duration_s")
                 meta["height"] = info.get("height")
@@ -245,8 +250,10 @@ class Grader:
         from google.genai import types
 
         report_part, report_status, report_hash = self._report_part(group)
+        mpath, minfo = manual_video(group["group_id"], self.dl / "video")
+        vid_src = f"tay:{minfo.get('source')}:{mpath.stat().st_size}" if mpath else group["video_url"]
         key_src = json.dumps([PROMPT_VERSION, self.ai["model"], self.ai.get("fps"), self.ai.get("media_resolution"),
-                              self.ai.get("runs", 1), self.sys, group["video_url"], report_hash], ensure_ascii=False)
+                              self.ai.get("runs", 1), self.sys, vid_src, report_hash], ensure_ascii=False)
         key = hashlib.sha1(key_src.encode()).hexdigest()[:16]
         cache_file = self.cache / f"{group['group_id']}.json"
         if cache_file.exists():

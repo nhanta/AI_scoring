@@ -39,10 +39,15 @@ def cmd_check(cfg, groups, students):
     meta = collect_meta(groups, cfg["cache_dir"])
     kinds = groups["video_url"].map(link_kind).value_counts().to_dict()
     print(f"{len(groups)} nhóm, {len(students)} sinh viên. Loại link video: {kinds}")
+    from scoring.media import manual_video
+
     bad = []
     for g in groups.to_dict("records"):
         m, k = meta.get(g["group_id"], {}), link_kind(g["video_url"])
         d = m.get("duration_s")
+        mp, mi = manual_video(g["group_id"], cfg["cache_dir"] / "downloads" / "video")
+        if mp:
+            k, d = "manual", mi.get("duration_s")
         if k == "youtube" and not m.get("ok"):
             bad.append(f"  {g['group_id']}: YouTube không xem được – {m.get('error', '')}")
         elif k in ("drive_folder", "other", "none"):
