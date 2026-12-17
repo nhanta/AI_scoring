@@ -20,7 +20,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from .media import download_drive, local_duration, local_height, office_text, shrink_video, youtube_meta
+from .media import download_drive, drive_video, office_text, youtube_meta
 from .registry import link_kind
 from .util import fmt_duration
 
@@ -187,11 +187,10 @@ class Grader:
         if kind == "youtube" and meta.get("ok"):
             return types.Part(file_data=types.FileData(file_uri=meta["canonical_url"]), video_metadata=vm), None
         if kind == "drive_file":
-            path = download_drive(group["video_url"], self.dl / "video")
+            path, info = drive_video(group["video_url"], self.dl / "video")
             if path and path.suffix in (".mp4", ".webm", ".dat", ".bin"):
-                meta["duration_s"] = local_duration(path)
-                meta["height"] = local_height(path)
-                path = shrink_video(path)
+                meta["duration_s"] = info.get("duration_s")
+                meta["height"] = info.get("height")
                 f = self.client.files.upload(file=str(path))
                 while f.state and f.state.name == "PROCESSING":
                     time.sleep(5)

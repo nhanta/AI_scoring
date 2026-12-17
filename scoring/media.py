@@ -151,6 +151,31 @@ def shrink_video(path: Path, max_mb: int = 40) -> Path:
         return path
 
 
+def drive_video(url: str, dest_dir: Path) -> tuple[Path | None, dict]:
+    """Video trên Drive, chỉ giữ bản 480p để đỡ tốn ổ đĩa.
+
+    Lần đầu: tải về, đo thời lượng và độ phân giải gốc (ghi <id>.json), nén 480p rồi xóa bản gốc.
+    Các lần sau dùng lại bản 480p và số đo đã ghi. Trả về (đường dẫn, {duration_s, height})."""
+    import json
+
+    fid = drive_id(url)
+    if not fid or "/folders/" in url:
+        return None, {}
+    info_p = dest_dir / f"{fid}.json"
+    small = dest_dir / f"{fid}_480p.mp4"
+    if info_p.exists() and small.exists() and small.stat().st_size > 0:
+        return small, json.loads(info_p.read_text(encoding="utf-8"))
+    path = download_drive(url, dest_dir)
+    if not path or path.suffix not in (".mp4", ".webm", ".dat", ".bin"):
+        return path, {}
+    info = {"duration_s": local_duration(path), "height": local_height(path), "size_mb": round(path.stat().st_size / 2**20, 1)}
+    info_p.write_text(json.dumps(info), encoding="utf-8")
+    out = shrink_video(path)
+    if out != path and out.exists() and out.stat().st_size > 0:
+        path.unlink(missing_ok=True)
+    return out, info
+
+
 def office_text(path: Path) -> str:
     """Trích chữ từ .docx/.pptx (Gemini đọc PDF trực tiếp, còn Office thì gửi dạng chữ)."""
     if path.suffix == ".docx":
