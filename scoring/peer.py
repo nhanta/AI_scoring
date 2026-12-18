@@ -240,6 +240,44 @@ def trimmed(vals: list[float], more_than: int = 3) -> list[float]:
     return v[1:-1] if len(v) > more_than else v
 
 
+def peer_spread(clean_df: pd.DataFrame, groups: pd.DataFrame, cfg_peer: dict,
+                sigma_warn: float = 10.0, range_warn: float = 30.0, few_votes: int = 4) -> pd.DataFrame:
+    """Độ lệch giữa các phiếu chấm chéo của cùng một nhóm (thang 100).
+
+    σ = STDEV.S sau khi bỏ 1 phiếu cao nhất + 1 thấp nhất (nếu > trim_if_more_than phiếu), đúng như σ trong G_final;
+    Khoang = cao nhất − thấp nhất (chưa cắt). Canh_bao: σ lớn, chênh lớn, hoặc ít phiếu (σ kém tin cậy)."""
+    more = int(cfg_peer.get("trim_if_more_than", 3))
+    lam = float(cfg_peer.get("lambda", 1.0))
+    rows = []
+    for gid in groups["group_id"]:
+        v = sorted(clean_df.loc[(clean_df["Target_Group"] == gid) & clean_df["Review_Type"].isin([2, 3]),
+                                "Raw_Score"].dropna().tolist())
+        tp = trimmed(v, more)
+        sig = statistics.stdev(tp) if len(tp) >= 2 else None
+        warn = []
+        if sig is not None and sig >= sigma_warn:
+            warn.append(f"σ ≥ {sigma_warn:g}")
+        if v and v[-1] - v[0] >= range_warn:
+            warn.append(f"chênh ≥ {range_warn:g} điểm")
+        if 0 < len(v) < few_votes:
+            warn.append(f"chỉ {len(v)} phiếu: σ kém tin cậy")
+        if not v:
+            warn.append("không có phiếu chấm chéo")
+        rows.append({
+            "Group_ID": gid, "So_phieu": len(v), "So_phieu_sau_cat": len(tp),
+            "Thap_nhat": v[0] if v else None, "Cao_nhat": v[-1] if v else None,
+            "Khoang": v[-1] - v[0] if v else None,
+            "TB_tat_ca": round(statistics.mean(v), 1) if v else None,
+            "TB_sau_cat": round(statistics.mean(tp), 1) if tp else None,
+            "Sigma": None if sig is None else round(sig, 1),
+            "He_so_bien_thien_%": None if sig is None or not statistics.mean(tp) else round(100 * sig / statistics.mean(tp), 1),
+            "Bi_tru": None if sig is None else round(lam * sig, 1),
+            "Cac_diem": ", ".join(f"{x:g}" for x in v),
+            "Canh_bao": "; ".join(warn),
+        })
+    return pd.DataFrame(rows).sort_values("Sigma", ascending=False, na_position="last").reset_index(drop=True)
+
+
 def group_scores(clean_df: pd.DataFrame, groups: pd.DataFrame, crit_keys: dict, cfg_peer: dict) -> pd.DataFrame:
     w_self = float(cfg_peer.get("self_weight", 0.2))
     lam = float(cfg_peer.get("lambda", 1.0))

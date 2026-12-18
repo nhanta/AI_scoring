@@ -185,7 +185,11 @@ def cmd_report(cfg, groups, students, meta, peer_res, open_browser=True):
         sheets["Tu_danh_gia"] = se_det
     if peer_res:
         keep = lambda df: df.drop(columns=[c for c in df.columns if c.startswith("_") or c in ("Timestamp_", "Reviewer_Group_Key", "Target_Key")], errors="ignore")
-        sheets.update({"Group_Results": peer_res["groups"], "Final_Output_Grades": peer_res["students"],
+        from scoring.peer import peer_spread
+
+        sheets.update({"Group_Results": peer_res["groups"],
+                       "Do_lech_cham_cheo": peer_spread(peer_res["clean"], groups, cfg["peer"]),
+                       "Final_Output_Grades": peer_res["students"],
                        "Clean_Data": keep(peer_res["clean"])})
         sheets["Nhan_xet_theo_nhom"] = peer_res["feedback"].drop(columns=["Timestamp_", "_replies"], errors="ignore")
         if peer_res.get("replies") is not None:
@@ -197,6 +201,10 @@ def cmd_report(cfg, groups, students, meta, peer_res, open_browser=True):
         "AI_Cham: chấm theo rubric của đề: mỗi tiêu chí có điểm theo điểm tối đa (AI_*_diem: Nội dung /3, Thuyết trình /2, Sản phẩm /3, Báo cáo /2), mức kèm dải điểm (AI_*_muc, ví dụ Mức 4 = 2,5–3/3); AI_10 = cộng điểm các tiêu chí (mục V của đề), AI_xep_loai theo bảng xếp loại (Mức 4: 8,1–10). Cột AI_* là điểm quy về phiếu chấm chéo (×10) để đối chiếu, dẫn chứng có mốc thời gian, nhận xét, "
         "và đối chiếu với điểm chấm chéo. Thiếu báo cáo: tiêu chí Báo cáo Mức 1, 0 điểm. Dòng tô đỏ: lệch ≥ 15/100, nên xem lại.",
         "Group_Results: điểm nhóm theo SOP (G_self, G_peer cắt tỉa, σ, G_base = 0.8·G_peer + 0.2·G_self, G_final = G_base − λσ).",
+        "Do_lech_cham_cheo: độ lệch giữa các phiếu chấm chéo của cùng một nhóm (thang 100), xếp từ lệch nhiều nhất. "
+        "Sigma = STDEV.S sau khi bỏ 1 phiếu cao nhất và 1 thấp nhất (khi có trên 3 phiếu), chính là σ bị trừ vào G_final (cột Bi_tru = λ·σ); "
+        "Khoang = phiếu cao nhất − thấp nhất (chưa cắt); He_so_bien_thien_% = σ / điểm TB. Canh_bao: σ ≥ 10, chênh ≥ 30 điểm, "
+        "hoặc dưới 4 phiếu (σ tính từ quá ít phiếu, kém tin cậy). Cac_diem: tất cả điểm phiếu chéo của nhóm.",
         "Final_Output_Grades: điểm từng sinh viên (P_i, thưởng số lượng P_qty, thưởng chất lượng nhận xét P_qual, P_final).",
         "AI_Chi_tiet: mỗi dòng là một khía cạnh của rubric (vd. Nội dung – Phân tích ứng dụng): mức AI chọn, câu mô tả rubric khớp, nhóm đã làm gì, dẫn chứng có mốc thời gian, vì sao chưa đạt mức trên. Mức tiêu chí = trung vị mức các khía cạnh.",
         "Tu_danh_gia: bảng nhóm tự đánh giá đóng góp ở cuối báo cáo (AI chép lại). S_i = điểm nhóm đánh giá (thang 10; % đóng góp được quy về thang 10), "
